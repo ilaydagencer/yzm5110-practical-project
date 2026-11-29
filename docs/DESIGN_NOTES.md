@@ -50,9 +50,19 @@ labels agree in 45% of the humanitarian pairs and in 70% of the informative pair
 - **Dropped pairs:** one test pair without labels is dropped.
 - **No leakage:** no tweet appears in more than one split.
 
-## Open question
+## D7 — Main task and classifiers (2026-11-29)
 
-What should the main task be: the humanitarian category (5 classes) or informative / not
-informative (2 classes)? This will be decided on the validation set. In the agreeing
-humanitarian pairs, "affected individuals" is rare (98 train, 16 dev, 15 test pairs), so its
-score will be noisy (`results/class_counts.csv`).
+**Main task: the humanitarian category (5 classes).**
+- On dev, the photo raises macro-F1 from 0.661 (text only) to 0.803. In the informative task the
+  rise is smaller, from 0.837 to 0.909 (`results/baselines_dev.csv`).
+- The larger gain leaves more room for deciding when a photo is worth asking for, and the five
+  classes match the idea of routing a report to the right team.
+- The informative task stays only as a comparison in the baseline table.
+- Note: "affected individuals" is rare among the agreeing pairs (98 train, 16 dev, 15 test), so
+  its score will be noisy (`results/class_counts.csv`).
+
+**Classifiers.**
+- Each classifier is a logistic regression on the CLIP embeddings, with balanced class weights.
+- The text + image model puts the two embeddings side by side. On humanitarian dev it beats
+  averaging the two single-modality models (0.803 vs 0.757).
+- When there is no photo, the text-only model decides.
