@@ -21,10 +21,9 @@ import torch
 
 from askphoto.data import load_pairs
 from askphoto.features import MODEL_NAME, MODEL_REVISION, embed_images, embed_texts, load_clip
-from askphoto.paths import CRISISMMD_DIR, DATA_DIR, REPO_ROOT
+from askphoto.paths import CRISISMMD_DIR, FEATURES_FILE, RESULTS_DIR
 
-FEATURES_FILE = DATA_DIR / "features" / "clip_vit_b32.npz"
-REPORT_FILE = REPO_ROOT / "results" / "feature_extraction.json"
+REPORT_FILE = RESULTS_DIR / "feature_extraction.json"
 
 
 def main() -> None:

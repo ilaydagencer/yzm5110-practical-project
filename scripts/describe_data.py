@@ -11,9 +11,7 @@ Usage, from the repository folder with the project venv:
 import pandas as pd
 
 from askphoto.data import load_pairs
-from askphoto.paths import REPO_ROOT
-
-RESULTS_DIR = REPO_ROOT / "results"
+from askphoto.paths import RESULTS_DIR
 
 
 def main() -> None:
