@@ -48,8 +48,18 @@ of every installed package on the author's laptop.
 ## Data
 
 The experiments use CrisisMMD v2.0 (Alam, Ofli and Imran, 2018), released under CC BY-NC-SA 4.0.
-The images and tweet texts are **not** stored in this repository. Download and checking scripts
-will be added under `scripts/`. See [DATA_LICENSE.md](DATA_LICENSE.md).
+The images and tweet texts are **not** stored in this repository. See
+[DATA_LICENSE.md](DATA_LICENSE.md).
+
+To download the data (about 1.9 GB, 18,082 images) into the git-ignored `data/crisismmd/`
+folder and check it against [checksums/crisismmd_v2.json](checksums/crisismmd_v2.json):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\download_data.py
+```
+
+The download is pinned to one revision of the official Hugging Face copy. If any file is missing
+or different, the check fails.
 
 ## Relation to the research project
 
