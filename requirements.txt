@@ -1,0 +1,9 @@
+# Install PyTorch first (see README, "Setup"), then run: pip install -r requirements.txt
+transformers==4.44.2
+huggingface_hub==0.25.2
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+pillow==10.4.0
+tqdm==4.66.5
+pytest==8.3.3

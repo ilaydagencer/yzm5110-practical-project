@@ -20,7 +20,13 @@ tag `v1.0-submission`.
 | CrisisMMD v2.0 (Alam, Ofli and Imran, 2018) | CC BY-NC-SA 4.0 | Data |
 | CLIP ViT-B/32 (OpenAI) | MIT | Frozen text and image encoder |
 
-Python libraries are added here when the environment is set up.
+Python libraries, with versions in `requirements.txt`:
+- PyTorch (BSD-3-Clause)
+- Transformers and Hugging Face Hub (Apache-2.0)
+- NumPy, pandas and scikit-learn (BSD-3-Clause)
+- Pillow (MIT-CMU)
+- tqdm (MPL-2.0 and MIT)
+- pytest (MIT)
 
 ## New in this project
 

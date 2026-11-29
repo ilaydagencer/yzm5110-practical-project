@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "askphoto"
+version = "0.1.0"
+description = "Ask for a photo only when it helps: text-first triage of disaster reports."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "İlayda Gençer" }]
+# The libraries are pinned in requirements.txt. PyTorch is installed separately (see README).
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

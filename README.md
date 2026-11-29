@@ -26,6 +26,25 @@ checks whether it is usable (not too dark or blurred) and whether it contradicts
 
 Each component is added in its own commit. The tags `v0.1` to `v1.0` mark the milestones.
 
+## Setup
+
+Tested on Windows 11 with Python 3.10 and an NVIDIA RTX 3050 Ti Laptop GPU (4 GB). Run these
+commands in PowerShell from the repository folder:
+
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/cu121
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe scripts\check_env.py
+.\.venv\Scripts\python.exe -m pytest
+```
+
+On a computer without an NVIDIA GPU, install PyTorch from
+`https://download.pytorch.org/whl/cpu` instead. `requirements.lock.txt` lists the exact versions
+of every installed package on the author's laptop.
+
 ## Data
 
 The experiments use CrisisMMD v2.0 (Alam, Ofli and Imran, 2018), released under CC BY-NC-SA 4.0.
