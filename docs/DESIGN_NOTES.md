@@ -34,7 +34,25 @@ is reported as a limitation.
 
 All choices are made on the validation set. The test set is run once, at the end.
 
+## D6 — Labels: agreeing pairs for the main task, disagreeing pairs for the conflict test (2026-11-29)
+
+Each tweet-image pair has a text label and an image label, which were given separately. The two
+labels agree in 45% of the humanitarian pairs and in 70% of the informative pairs
+(`results/data_summary.csv`).
+
+- **Main task:** pairs whose two labels agree, because there the correct team is clear. Ofli et
+  al. (2020) did the same.
+- **Conflict test:** pairs whose labels disagree. These are real cases of a photo that
+  contradicts the text.
+- **Where the labels come from:** both labels come from the per-event TSV files. The "label" field
+  of the Hugging Face JSON files is not used, because for disagreeing pairs it sometimes holds the
+  text label and sometimes the image label.
+- **Dropped pairs:** one test pair without labels is dropped.
+- **No leakage:** no tweet appears in more than one split.
+
 ## Open question
 
 What should the main task be: the humanitarian category (5 classes) or informative / not
-informative (2 classes)? This will be decided on the validation set.
+informative (2 classes)? This will be decided on the validation set. In the agreeing
+humanitarian pairs, "affected individuals" is rare (98 train, 16 dev, 15 test pairs), so its
+score will be noisy (`results/class_counts.csv`).

@@ -1,0 +1,7 @@
+task,split,pairs,agree,disagree,agree_share
+humanitarian,train,13608,6234,7374,0.458
+humanitarian,dev,2237,1014,1223,0.453
+humanitarian,test,2236,970,1266,0.434
+informative,train,13607,9636,3971,0.708
+informative,dev,2237,1573,664,0.703
+informative,test,2237,1534,703,0.686
