@@ -1,0 +1,46 @@
+# Ask for a photo only when it helps
+
+YZM5110 Multimodal Learning, practical project. İlayda Gençer.
+
+**Status:** work in progress. Started on 29 November 2026; due on 23 December 2026.
+
+## Problem
+
+During a disaster, people send short text reports such as "two people trapped on the third
+floor" or "the situation is terrible, please help". A triage system routes each report to a
+response team. A photo often makes this decision easier. Asking every reporter for a photo,
+however, costs time, mobile data and battery, can be unsafe, and gives operators many more
+images to check.
+
+This project builds a small text + image system that reads the text first and asks for a photo
+only when the photo is likely to change the decision. When a photo arrives, the system also
+checks whether it is usable (not too dark or blurred) and whether it contradicts the text.
+
+## Planned components
+
+- Unimodal baselines: text only and image only.
+- A fused text + image classifier.
+- Photo-request policies: never, always, random, text uncertainty, and a learned policy.
+- Tests with missing, corrupted and conflicting photos.
+- A Gradio demo with runnable instructions.
+
+Each component is added in its own commit. The tags `v0.1` to `v1.0` mark the milestones.
+
+## Data
+
+The experiments use CrisisMMD v2.0 (Alam, Ofli and Imran, 2018), released under CC BY-NC-SA 4.0.
+The images and tweet texts are **not** stored in this repository. Download and checking scripts
+will be added under `scripts/`. See [DATA_LICENSE.md](DATA_LICENSE.md).
+
+## Relation to the research project
+
+This project is separate from my YZM5110 research project
+([ilaydagencer/yzm5110-robust-selfmm](https://github.com/ilaydagencer/yzm5110-robust-selfmm)).
+It uses different data, models, code and research questions. Anything reused from the research
+project, such as findings or working practices, will be listed and cited in a reuse inventory
+and does not count as a new contribution here.
+
+## Licence
+
+The code is released under the MIT licence ([LICENSE](LICENSE)). The data, and files derived from
+it, follow CC BY-NC-SA 4.0 ([DATA_LICENSE.md](DATA_LICENSE.md)).

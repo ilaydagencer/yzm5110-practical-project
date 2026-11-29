@@ -1,0 +1,12 @@
+# Store text files with LF line endings so file hashes match on every operating system.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.pt binary
+*.npz binary
+*.docx binary
+*.pptx binary

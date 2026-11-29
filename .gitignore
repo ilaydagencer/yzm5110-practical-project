@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments (the project venv lives outside the repository)
+.venv*/
+venv/
+
+# Data, feature caches and checkpoints (CrisisMMD is not redistributed)
+data/
+checkpoints/
+
+# Gradio
+.gradio/
+flagged/
+
+# Local study notes in Turkish (kept out of Git)
+notes_tr/
+
+# Operating system and editor files
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+~$*
