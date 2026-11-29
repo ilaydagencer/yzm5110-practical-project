@@ -1,5 +1,7 @@
 # Ask for a photo only when it helps
 
+[![tests](https://github.com/ilaydagencer/yzm5110-practical-project/actions/workflows/tests.yml/badge.svg)](https://github.com/ilaydagencer/yzm5110-practical-project/actions/workflows/tests.yml)
+
 YZM5110 Multimodal Learning, practical project. İlayda Gençer.
 
 **Status:** work in progress. Started on 29 November 2026; due on 23 December 2026.
