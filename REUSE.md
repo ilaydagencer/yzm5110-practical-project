@@ -1,0 +1,29 @@
+# Reused components
+
+This file lists what this project takes from elsewhere. Reused items are cited and are not
+claimed as new work.
+
+## From my research project
+
+Source: [ilaydagencer/yzm5110-robust-selfmm](https://github.com/ilaydagencer/yzm5110-robust-selfmm),
+tag `v1.0-submission`.
+
+- **Finding.** Agreement between the unimodal predictions did not work as a reliability signal,
+  which means reliability has to be learned. Here it is used only as motivation.
+- **Working habits.** Checking files with SHA-256 and fixing all choices before the test run.
+- **Not reused:** the data (CMU-MOSI), the model (Self-MM), the checkpoints and the code.
+
+## External
+
+| Item | Licence | Use |
+|---|---|---|
+| CrisisMMD v2.0 (Alam, Ofli and Imran, 2018) | CC BY-NC-SA 4.0 | Data |
+| CLIP ViT-B/32 (OpenAI) | MIT | Frozen text and image encoder |
+
+Python libraries are added here when the environment is set up.
+
+## New in this project
+
+- Deciding, report by report, whether to ask for a photo.
+- Testing what happens when a requested photo is missing, corrupted or contradicts the text.
+- The code, experiments and demo in this repository.

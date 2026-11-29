@@ -37,8 +37,14 @@ will be added under `scripts/`. See [DATA_LICENSE.md](DATA_LICENSE.md).
 This project is separate from my YZM5110 research project
 ([ilaydagencer/yzm5110-robust-selfmm](https://github.com/ilaydagencer/yzm5110-robust-selfmm)).
 It uses different data, models, code and research questions. Anything reused from the research
-project, such as findings or working practices, will be listed and cited in a reuse inventory
-and does not count as a new contribution here.
+project, such as findings or working practices, is listed and cited in [REUSE.md](REUSE.md) and
+does not count as a new contribution here.
+
+## Project records
+
+- [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md): the main decisions and why they were made.
+- [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md): every run.
+- [REUSE.md](REUSE.md): what is reused and what is new.
 
 ## Licence
 
