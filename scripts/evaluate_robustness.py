@@ -24,18 +24,13 @@ from sklearn.metrics import f1_score, roc_auc_score
 
 from askphoto.data import load_pairs
 from askphoto.models import feature_matrix, load_features, train_classifier
-from askphoto.paths import FEATURES_FILE, RESULTS_DIR
-from askphoto.policies import ask_mask, combine, learned_scores, train_system
-from askphoto.quality import is_usable, sharpness_limits
-from askphoto.robustness import conflict_score, drop_photos, swap_photos, text_photo_match
+from askphoto.paths import RESULTS_DIR, corrupted_features_file
+from askphoto.policies import MAIN_BUDGET, ask_mask, combine, learned_scores, train_system
+from askphoto.robustness import (check_limits, check_photos, conflict_score, drop_photos, swap_photos,
+                                 text_photo_match)
 
-BUDGET = 0.3
 SEEDS = 20
 MISSING_SHARES = (0.25, 0.5, 1.0)
-QUALITY_TAIL = 0.005       # quality check: reject the 0.5% blurriest and 0.5% noisiest clean photos
-MATCH_TAIL = 0.05          # match check: reject the 5% of clean pairs whose photo matches the text least
-FLAG_FALSE_ALARMS = 0.10   # conflict flag: marks 10% of the clean agreeing pairs
-CORRUPTED_FILE = FEATURES_FILE.parent / "clip_vit_b32_corrupted_dev.npz"
 
 
 def macro_f1(y_true, y_pred) -> float:
@@ -54,23 +49,20 @@ def main() -> None:
     text_X, image_X = feature_matrix(dev, features, "text"), feature_matrix(dev, features, "image")
     text_probs, image_probs = system["text"].predict_proba(text_X), system["image"].predict_proba(image_X)
 
-    corrupted = np.load(CORRUPTED_FILE)
+    corrupted = np.load(corrupted_features_file("dev"))
     assert list(corrupted["image_id"]) == list(dev["image_id"]), "run extract_corrupted_features.py again"
     clean_sharpness = corrupted["sharpness"][0]
 
     # The limits of the checks come from the clean dev pairs.
-    quality_limits = sharpness_limits(clean_sharpness, QUALITY_TAIL)
-    match_limit = np.quantile(text_photo_match(text_X, image_X), MATCH_TAIL)
-    flag_limit = np.quantile(conflict_score(text_probs, image_probs), 1 - FLAG_FALSE_ALARMS)
+    limits = check_limits(text_X, image_X, text_probs, image_probs, clean_sharpness)
 
     def photo(images, sharpness):
         """Text + image probabilities, and which photos pass the checks or are flagged."""
-        passes = is_usable(sharpness, quality_limits) & (text_photo_match(text_X, images) >= match_limit)
-        flagged = conflict_score(text_probs, system["image"].predict_proba(images)) > flag_limit
-        return system["both"].predict_proba(np.hstack([text_X, images])), passes, flagged
+        checks = check_photos(limits, text_X, images, sharpness, text_probs, system["image"].predict_proba(images))
+        return system["both"].predict_proba(np.hstack([text_X, images])), checks["use"], checks["flagged"]
 
     asked = {
-        "learned 30%": ask_mask(learned_scores(system["policy"], text_X, text_probs), BUDGET),
+        "learned 30%": ask_mask(learned_scores(system["policy"], text_X, text_probs), MAIN_BUDGET),
         "always": np.ones(len(dev), dtype=bool),
     }
     rows = []
@@ -148,9 +140,9 @@ def main() -> None:
     missing = table.query("test == 'missing'")["macro_f1"]
     print(f"\nCriterion 4 (missing photos never more than 0.01 below Never): lowest {missing.min():.4f}, "
           f"{'met' if missing.min() >= never - 0.01 else 'not met'} on dev")
-    natural_flagged = np.mean(candidates["model disagreement (used)"][1] > flag_limit)
-    print(f"Limits: sharpness {quality_limits[0]:.1f} to {quality_limits[1]:.1f}, match {match_limit:.3f}, "
-          f"conflict {flag_limit:.3f} (marks {natural_flagged:.0%} of the natural conflicts)\n")
+    natural_flagged = np.mean(candidates["model disagreement (used)"][1] > limits["conflict"])
+    print(f"Limits: sharpness {limits['quality'][0]:.1f} to {limits['quality'][1]:.1f}, "
+          f"match {limits['match']:.3f}, conflict {limits['conflict']:.3f} (marks {natural_flagged:.0%} of the natural conflicts)\n")
     print(flags.to_string(index=False))
 
 

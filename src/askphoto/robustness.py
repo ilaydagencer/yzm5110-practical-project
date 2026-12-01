@@ -7,6 +7,12 @@ the photo point to different classes (design note D10).
 
 import numpy as np
 
+from askphoto.quality import is_usable, sharpness_limits
+
+QUALITY_TAIL = 0.005       # quality check: reject the 0.5% blurriest and 0.5% noisiest clean photos
+MATCH_TAIL = 0.05          # match check: reject the 5% of clean pairs whose photo matches the text least
+FLAG_FALSE_ALARMS = 0.10   # conflict flag: marks 10% of the clean agreeing pairs
+
 
 def drop_photos(asked, share: float, rng) -> np.ndarray:
     """Return which requested photos arrive when the given share of them is missing."""
@@ -37,3 +43,27 @@ def conflict_score(text_probs, image_probs) -> np.ndarray:
     the same class, 1 means they surely pick different classes.
     """
     return 1 - (np.asarray(text_probs) * np.asarray(image_probs)).sum(axis=1)
+
+
+def check_limits(text_X, image_X, text_probs, image_probs, clean_sharpness) -> dict:
+    """Limits of the three checks, taken from clean pairs of the dev split (design note D10)."""
+    return {
+        "quality": sharpness_limits(clean_sharpness, QUALITY_TAIL),
+        "match": float(np.quantile(text_photo_match(text_X, image_X), MATCH_TAIL)),
+        "conflict": float(np.quantile(conflict_score(text_probs, image_probs), 1 - FLAG_FALSE_ALARMS)),
+    }
+
+
+def check_photos(limits: dict, text_X, image_X, sharpness_values, text_probs, image_probs) -> dict:
+    """Run the three checks. A photo is used only if it passes the quality and match checks."""
+    quality_ok = is_usable(sharpness_values, limits["quality"])
+    match = text_photo_match(text_X, image_X)
+    conflict = conflict_score(text_probs, image_probs)
+    return {
+        "quality_ok": quality_ok,
+        "match": match,
+        "match_ok": match >= limits["match"],
+        "conflict": conflict,
+        "flagged": conflict > limits["conflict"],
+        "use": quality_ok & (match >= limits["match"]),
+    }

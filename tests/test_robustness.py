@@ -1,7 +1,8 @@
 import numpy as np
+import pytest
 
 from askphoto.quality import is_usable, sharpness_limits
-from askphoto.robustness import conflict_score, drop_photos, swap_photos
+from askphoto.robustness import check_limits, conflict_score, drop_photos, swap_photos, text_photo_match
 
 
 def test_drop_photos_removes_the_given_share_of_requested_photos_only():
@@ -34,3 +35,16 @@ def test_quality_check_rejects_both_ends():
 
     assert limits[0] < 20 and limits[1] > 980
     assert list(is_usable([0, 500, 999], limits)) == [False, True, False]
+
+
+def test_check_limits_follow_the_clean_pairs():
+    rng = np.random.default_rng(0)
+    text = rng.normal(size=(1000, 3))
+    image = text + rng.normal(size=(1000, 3))
+    probs = rng.dirichlet(np.ones(3), size=1000)
+
+    limits = check_limits(text, image, probs, probs[::-1], np.arange(1000.0))
+
+    assert limits["quality"][0] < 10 and limits["quality"][1] > 989
+    assert np.mean(text_photo_match(text, image) < limits["match"]) == pytest.approx(0.05, abs=0.01)
+    assert np.mean(conflict_score(probs, probs[::-1]) > limits["conflict"]) == pytest.approx(0.10, abs=0.01)

@@ -31,7 +31,7 @@ from askphoto.corruptions import KINDS, STRENGTHS, clip_view, corrupt
 from askphoto.data import load_pairs
 from askphoto.features import embed_image_batch, load_clip
 from askphoto.models import load_features
-from askphoto.paths import CRISISMMD_DIR, FEATURES_FILE, RESULTS_DIR
+from askphoto.paths import CRISISMMD_DIR, RESULTS_DIR, corrupted_features_file
 from askphoto.quality import brightness, sharpness
 
 BATCH_SIZE = 64
@@ -91,7 +91,7 @@ def main() -> None:
     if args.limit:
         print("Quick check only: nothing was saved.")
         return
-    out_file = FEATURES_FILE.parent / f"clip_vit_b32_corrupted_{args.split}.npz"
+    out_file = corrupted_features_file(args.split)
     np.savez(out_file, image_id=pairs["image_id"].to_numpy(dtype=str),
              versions=np.array([name for name, _, _ in VERSIONS]),
              image=image, brightness=bright, sharpness=sharp)

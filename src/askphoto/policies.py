@@ -10,6 +10,8 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 from askphoto.models import feature_matrix, train_classifier
 
+MAIN_BUDGET = 0.3   # share of reports asked for a photo in the main results (docs/PROTOCOL.md)
+
 
 def ask_mask(scores, budget: float) -> np.ndarray:
     """True for the reports with the highest scores, as many as the budget allows."""
