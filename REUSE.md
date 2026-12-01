@@ -27,6 +27,7 @@ Python libraries, with versions in `requirements.txt`:
 - NumPy, pandas and scikit-learn (BSD-3-Clause)
 - Pillow (MIT-CMU)
 - tqdm (MPL-2.0 and MIT)
+- Gradio (Apache-2.0), for the demo
 - pytest (MIT)
 
 ## New in this project
