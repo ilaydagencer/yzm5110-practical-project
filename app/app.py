@@ -6,21 +6,36 @@ Then open http://127.0.0.1:7860 in a browser. The first start downloads CLIP (ab
 This is a research demo. It must not be used for real emergencies.
 """
 
+import html
+from functools import partial
+
 import gradio as gr
 import torch
+from PIL import Image
 
 from askphoto.corruptions import clip_view
 from askphoto.data import clean_text
 from askphoto.demo import assess_photo, assess_text, load_demo_model
 from askphoto.features import embed_image_batch, embed_texts, load_clip
+from askphoto.paths import DATA_DIR
 from askphoto.quality import sharpness
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BUNDLE = load_demo_model()
 CLIP_MODEL, PROCESSOR = load_clip(DEVICE)
 
+
+def warm_up() -> None:
+    """Run every model once at start, so the first report does not wait for the GPU to wake up."""
+    text_X = embed_texts(["warm up"], CLIP_MODEL, PROCESSOR, DEVICE)
+    image_X = embed_image_batch([Image.new("RGB", (224, 224))], CLIP_MODEL, PROCESSOR, DEVICE)
+    assess_photo(BUNDLE, text_X, assess_text(BUNDLE, text_X)["text_probs"], image_X, [100.0])
+
+
+warm_up()
+
 TEAMS = {
-    "affected_individuals": "Affected people (injured, dead, missing or found)",
+    "affected_individuals": "Affected people: injured, dead, missing or found",
     "infrastructure_and_utility_damage": "Damage to buildings, roads, utilities or vehicles",
     "not_humanitarian": "Not a humanitarian report",
     "other_relevant_information": "Other relevant information",
@@ -36,97 +51,391 @@ EXAMPLES = [
     "Praying for everyone in the path of the storm tonight",
 ]
 
-INTRO = """# Ask for a photo only when it helps
+# Optional sample photos for trying the checks. They come from CrisisMMD, so they are not in Git;
+# the panel only appears when the folder exists on this computer.
+SAMPLE_PHOTO_DIR = DATA_DIR / "demo_photos"
+SAMPLE_PHOTOS = sorted(str(p) for p in SAMPLE_PHOTO_DIR.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
 
-The system reads a disaster report and decides which team should handle it. It asks for a photo
-only when the photo is likely to change that decision, and it checks every photo before using it.
+# ---------------------------------------------------------------------------------------------
+# Look and feel: a triage console in uniform navy on form-paper grey. Hi-vis amber is kept for
+# one thing only, the request for a photo. Barlow is based on road and traffic signs.
+# ---------------------------------------------------------------------------------------------
 
-**How to use it**
-1. Write a report, or click one of the example reports, and press **1. Read the report**.
-2. *Optional:* add a photo and press **2. Check the photo and decide**. Without a photo, the
-   decision from the text stays.
+HEAD = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+"""
 
-*Research demo for the YZM5110 course. It must not be used for real emergencies.*
+THEME = gr.themes.Base(
+    font=["Barlow", "ui-sans-serif", "system-ui", "sans-serif"],
+    radius_size=gr.themes.sizes.radius_sm,
+).set(
+    body_background_fill="#EEF2F6",
+    body_background_fill_dark="#0C1422",
+    body_text_color="#17233B",
+    body_text_color_dark="#E6ECF3",
+    block_background_fill="#FFFFFF",
+    block_background_fill_dark="#141F33",
+    block_border_color="#D3DAE3",
+    block_border_color_dark="#26344D",
+    block_shadow="none",
+    block_label_text_color="#56657A",
+    block_label_text_color_dark="#94A3B8",
+    input_background_fill="#FFFFFF",
+    input_background_fill_dark="#0F192B",
+    input_border_color="#C3CCD7",
+    input_border_color_dark="#2C3B55",
+    input_border_color_focus="#17233B",
+    input_border_color_focus_dark="#E6ECF3",
+    button_border_width="1px",
+    button_primary_border_color="#17233B",
+    button_primary_border_color_dark="#E6ECF3",
+    button_primary_background_fill="#17233B",
+    button_primary_background_fill_hover="#24365A",
+    button_primary_background_fill_dark="#E6ECF3",
+    button_primary_background_fill_hover_dark="#FFFFFF",
+    button_primary_text_color="#FFFFFF",
+    button_primary_text_color_dark="#17233B",
+    button_secondary_background_fill="#FFFFFF",
+    button_secondary_background_fill_hover="#E4EAF1",
+    button_secondary_background_fill_dark="#141F33",
+    button_secondary_background_fill_hover_dark="#1E2B44",
+    button_secondary_border_color="#17233B",
+    button_secondary_border_color_dark="#E6ECF3",
+    button_secondary_text_color="#17233B",
+    button_secondary_text_color_dark="#E6ECF3",
+)
+
+CSS = """
+.gradio-container {
+  --navy: #17233B; --ink: #17233B; --muted: #56657A; --panel: #FFFFFF; --rule: #D3DAE3;
+  --track: #E3E8EE; --amber: #F5B700; --pass: #1E7B4F; --stop: #B42318;
+  max-width: none !important; padding: 0 !important;
+  font-variant-numeric: tabular-nums;
+}
+.dark .gradio-container, .gradio-container.dark {
+  --ink: #E6ECF3; --muted: #94A3B8; --panel: #141F33; --rule: #26344D; --track: #24324A;
+  --pass: #4CC38A; --stop: #F0796E;
+}
+footer { display: none !important; }
+.gradio-container main.app { max-width: none !important; padding: 0 !important; }
+.cond { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+
+/* App bar */
+#appbar { margin: 0; }
+.appbar {
+  background: var(--navy); color: #FFFFFF; border-bottom: 1px solid #0E1830;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.85rem max(1.5rem, calc((100% - 1400px) / 2 + 1.75rem));
+}
+.brand { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.mark { position: relative; flex: none; width: 30px; height: 30px; border-radius: 7px; background: var(--amber); }
+.mark::before { content: ""; position: absolute; left: 7px; top: 9px; width: 16px; height: 14px; border-radius: 3px; background: var(--navy); }
+.mark::after { content: ""; position: absolute; left: 11px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+.brand .name { color: #FFFFFF !important; font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 1.35rem; letter-spacing: 0.01em; }
+.brand .rule { width: 1px; height: 1.4rem; background: rgba(255,255,255,0.25); }
+.brand .title { color: #C9D3E0 !important; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { flex: none; border: 1px solid rgba(245,183,0,0.7); color: #F5D46B; border-radius: 999px; padding: 0.2rem 0.75rem; font-size: 0.875rem; }
+
+/* Workspace */
+#workspace { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1.75rem 2.5rem; gap: 1.5rem; align-items: flex-start; }
+#report-panel, #photo-panel { background: var(--panel) !important; border: 1px solid var(--rule) !important; border-radius: 10px !important; padding: 1.1rem 1.1rem 1.2rem !important; gap: 0.75rem !important; }
+#photo-panel { margin-top: 1.25rem; }
+#photo-panel [data-testid="image"], #photo-panel .image-container { border: 1.5px dashed var(--rule); border-radius: 8px; }
+.panel-head h2 { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 1.3rem; margin: 0; color: var(--ink); }
+.panel-head p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; }
+.sub { margin: 0.35rem 0 -0.25rem; color: var(--muted); font-size: 0.9375rem; }
+.gradio-container textarea { font-size: 1rem !important; line-height: 1.45 !important; }
+.gradio-container button.example {
+  justify-content: flex-start !important; text-align: left !important; white-space: normal !important;
+  font-weight: 400 !important; font-size: 0.9375rem !important; line-height: 1.35 !important; min-height: 0 !important; padding: 0.6rem 0.75rem !important;
+  border: 1px solid var(--rule) !important; background: transparent !important; color: var(--ink) !important;
+}
+.gradio-container button.example:hover { border-color: var(--ink) !important; background: var(--track) !important; }
+
+/* Decision column */
+#decision { color: var(--ink); }
+.decision { display: grid; gap: 1.25rem; }
+.tiles { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; }
+.tile { border-radius: 10px; padding: 1.1rem 1.25rem 1.15rem; background: var(--panel); border: 1px solid var(--rule); }
+.tile h2 { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 1.9rem; line-height: 1.05; margin: 0; }
+.tile p { margin: 0.35rem 0 0; }
+.tile .note { font-size: 0.9375rem; color: var(--muted); }
+.photo.ask { background: var(--amber); border-color: var(--amber); color: #17233B; }
+.photo.ask h2, .photo.ask p, .photo.ask .legend, .photo.ask .meter { color: #17233B !important; }
+.photo.ask .note { color: #3A3A1E !important; }
+.photo.clear { border-left: 6px solid var(--pass); }
+.idle h2 { color: var(--muted); }
+.meter { position: relative; height: 8px; border-radius: 4px; margin: 1rem 0 0.4rem; background: color-mix(in srgb, currentColor 16%, transparent); }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: currentColor; }
+.meter .notch { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: currentColor; }
+.legend { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.875rem; }
+.route .kicker { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.9375rem; }
+.route h2 { font-size: clamp(1.6rem, 2.6vw, 2.25rem); max-width: 26ch; }
+.bar { height: 8px; border-radius: 4px; margin-top: 0.9rem; background: var(--track); }
+.bar span { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
+.route .changed { margin-top: 0.6rem; font-size: 0.9375rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .photo.ask { animation: arrive 220ms ease-out; }
+  @keyframes arrive { from { transform: scale(0.985); opacity: 0.6; } to { transform: none; opacity: 1; } }
+}
+
+/* Decision trace */
+.trace { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.25rem 0.4rem; }
+.trace > h3 { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 1.3rem; margin: 0 0 0.9rem; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps > li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.9rem; padding-bottom: 1.15rem; }
+.steps > li:not(:last-child)::before { content: ""; position: absolute; left: calc(1rem - 1px); top: 2.1rem; bottom: 0.2rem; width: 2px; background: var(--rule); }
+.dot { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; border: 2px solid var(--rule); color: var(--muted); background: var(--panel); }
+.done .dot { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.needed .dot { background: var(--amber); border-color: var(--amber); color: #17233B; }
+.skipped .dot { border-style: dashed; }
+.steps h4 { margin: 0.25rem 0 0; font-size: 1.05rem; font-weight: 600; }
+.status { display: inline-block; margin-left: 0.45rem; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; vertical-align: 1px; }
+.status.ok { background: color-mix(in srgb, var(--pass) 14%, transparent); color: var(--pass); }
+.status.needed { background: var(--amber); color: #17233B; }
+.status.wait { border: 1px solid var(--rule); color: var(--muted); }
+.steps p { margin: 0.3rem 0 0; color: var(--muted); max-width: 70ch; line-height: 1.45; }
+.quote { margin: 0.45rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--rule); color: var(--ink); font-style: italic; max-width: 70ch; }
+.ranks { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; gap: 0.4rem; max-width: 560px; }
+.ranks li { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 3rem; gap: 0.75rem; align-items: center; font-size: 0.9375rem; }
+.ranks .track { height: 6px; border-radius: 3px; background: var(--track); }
+.ranks .track i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
+.ranks .val { text-align: right; color: var(--muted); }
+.checks { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.checks li { display: flex; gap: 0.6rem; align-items: flex-start; }
+.badge { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8rem; color: #FFFFFF; margin-top: 0.05rem; }
+.pass .badge { background: var(--pass); }
+.fail .badge { background: var(--stop); }
+.warn .badge { background: var(--amber); color: #17233B; }
+.verdict { margin-top: 0.6rem !important; color: var(--ink) !important; font-weight: 600; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .brand .rule, .brand .title { display: none; }
+  #workspace { padding: 1rem; }
+  .ranks li { grid-template-columns: minmax(0, 1fr) 3rem; row-gap: 0.3rem; }
+  .ranks .track { grid-column: 1 / -1; grid-row: 2; }
+}
+"""
+
+APPBAR = """
+<header class="appbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="name">AskPhoto</span>
+    <span class="rule" aria-hidden="true"></span>
+    <span class="title">Ask for a photo only when it helps</span>
+  </div>
+  <span class="pill">Research demo, not for real emergencies</span>
+</header>
 """
 
 
-def team_probabilities(probs) -> dict:
-    return {TEAMS[name]: float(p) for name, p in zip(BUNDLE["classes"], probs)}
+def panel_head(title: str, text: str) -> str:
+    return f'<div class="panel-head"><h2>{title}</h2><p>{text}</p></div>'
 
+
+# ---------------------------------------------------------------------------------------------
+# The decision column: two result tiles and the trace of how the decision was made
+# ---------------------------------------------------------------------------------------------
+
+def meter(score: float, threshold: float) -> str:
+    return (f'<div class="meter" aria-hidden="true"><span class="fill" style="width:{score:.0%}"></span>'
+            f'<span class="notch" style="left:{threshold:.0%}"></span></div>'
+            f'<div class="legend"><span>Score {score:.2f}</span><span>Asks from {threshold:.2f}</span></div>')
+
+
+def photo_tile(ask=None, score=0.0, threshold=0.0, note="") -> str:
+    if ask is None:
+        return ('<section class="tile photo idle"><h2>Photo</h2>'
+                '<p class="note">The system decides here whether to ask for a photo.</p></section>')
+    if ask:
+        title, text, state = "Photo needed", "A photo is likely to change the team.", "ask"
+    else:
+        title, text, state = "No photo needed", "The text is clear enough to choose the team.", "clear"
+    extra = f'<p class="note">{note}</p>' if note else ""
+    return (f'<section class="tile photo {state}"><h2>{title}</h2><p>{text}</p>'
+            f'{meter(score, threshold)}{extra}</section>')
+
+
+def route_tile(probs=None, how="", text_probs=None) -> str:
+    if probs is None:
+        return ('<section class="tile route idle"><p class="kicker">Route to</p><h2>No team yet</h2>'
+                '<p class="note">Write a report or pick an example to see where it goes.</p></section>')
+    classes = BUNDLE["classes"]
+    top = int(probs.argmax())
+    changed = ""
+    if text_probs is not None and int(text_probs.argmax()) != top:
+        changed = (f'<p class="changed">The photo changed the team. From the text alone it was '
+                   f'<strong>{TEAMS[classes[int(text_probs.argmax())]]}</strong>.</p>')
+    return (f'<section class="tile route"><p class="kicker">Route to</p><h2>{TEAMS[classes[top]]}</h2>'
+            f'<div class="bar" aria-hidden="true"><span style="width:{probs[top]:.0%}"></span></div>'
+            f'<p class="note">{probs[top]:.0%} sure, {how}.</p>{changed}</section>')
+
+
+def ranks(probs) -> str:
+    classes = BUNDLE["classes"]
+    rows = "".join(
+        f'<li><span>{TEAMS[classes[i]]}</span><span class="track"><i style="width:{probs[i]:.0%}"></i></span>'
+        f'<span class="val">{probs[i]:.0%}</span></li>'
+        for i in probs.argsort()[::-1][:3])
+    return f'<ul class="ranks" aria-label="Most likely teams from the text">{rows}</ul>'
+
+
+def check_row(state: str, text: str) -> str:
+    symbol, word = {"pass": ("✓", "Passed"), "fail": ("✕", "Failed"), "warn": ("!", "Warning")}[state]
+    return (f'<li class="{state}"><span class="badge" aria-hidden="true">{symbol}</span>'
+            f'<span><span class="visually-hidden">{word}: </span>{text}</span></li>')
+
+
+def checks_list(result) -> str:
+    rows = [
+        check_row("pass", "<strong>Sharp enough.</strong>") if result["quality_ok"][0] else
+        check_row("fail", "<strong>Too blurred or too noisy.</strong> Ask the reporter for a new photo."),
+        check_row("pass", f"<strong>Fits the text</strong> (similarity {result['match'][0]:.2f}).")
+        if result["match_ok"][0] else
+        check_row("fail", f"<strong>Seems to show something else</strong> "
+                          f"(similarity {result['match'][0]:.2f}). Ask the reporter to check the photo."),
+        check_row("warn", "<strong>Text and photo point to different teams.</strong> Check this report by hand.")
+        if result["flagged"][0] else check_row("pass", "<strong>Text and photo agree.</strong>"),
+    ]
+    verdict = ("The photo is used for the decision." if result["use"][0]
+               else "The photo is not used, so the team comes from the text.")
+    return f'<ul class="checks">{"".join(rows)}</ul><p class="verdict">{verdict}</p>'
+
+
+def step(number: int, state: str, title: str, status: str, body: str) -> str:
+    kind = {"done": "ok", "needed": "needed"}.get(state, "wait")
+    badge = f' <span class="status {kind}">{status}</span>' if status else ""
+    return (f'<li class="{state}"><span class="dot" aria-hidden="true">{number}</span>'
+            f'<div><h4>{title}{badge}</h4>{body}</div></li>')
+
+
+def trace(text=None, text_probs=None, ask=None, score=0.0, threshold=0.0, photo=("idle", "")) -> str:
+    if text is None:
+        steps = [
+            step(1, "pending", "Read the text", "",
+                 "<p>A text model reads the report and ranks the five teams.</p>"),
+            step(2, "pending", "Decide on a photo", "",
+                 "<p>A learned policy predicts whether a photo would change the team. "
+                 "It asks for about 30% of reports.</p>"),
+            step(3, "pending", "Check the photo", "",
+                 "<p>A photo is checked for sharpness, for fit with the text, and for conflicts "
+                 "before it is used.</p>"),
+        ]
+    else:
+        short = text if len(text) <= 180 else text[:177] + "..."
+        steps = [step(1, "done", "Read the text", "done",
+                      f'<p class="quote">{html.escape(short)}</p>{ranks(text_probs)}')]
+        if ask:
+            steps.append(step(2, "needed", "Decide on a photo", "photo needed",
+                              f"<p>Score {score:.2f} is above the threshold of {threshold:.2f}, "
+                              f"so a photo is requested.</p>"))
+        else:
+            steps.append(step(2, "done", "Decide on a photo", "no photo needed",
+                              f"<p>Score {score:.2f} is below the threshold of {threshold:.2f}, "
+                              f"so the text decides alone.</p>"))
+        state, body = photo
+        status = {"done": "done", "skipped": "no photo", "pending": "waiting"}[state]
+        steps.append(step(3, state, "Check the photo", status, body))
+    return f'<section class="trace"><h3>How the decision was made</h3><ol class="steps">{"".join(steps)}</ol></section>'
+
+
+def board(*parts: str) -> str:
+    return f'<div class="decision" role="status" aria-live="polite">{"".join(parts)}</div>'
+
+
+IDLE = board(f'<div class="tiles">{photo_tile()}{route_tile()}</div>', trace())
+
+
+# ---------------------------------------------------------------------------------------------
+# The two steps
+# ---------------------------------------------------------------------------------------------
 
 def embed_report(text: str):
     if not text or not text.strip():
-        raise gr.Error("Please write a report first, or click one of the example reports.")
+        raise gr.Error("Write a report first, or pick one of the examples.")
     return embed_texts([clean_text(text)], CLIP_MODEL, PROCESSOR, DEVICE)
 
 
-def read_report(text: str):
-    """Step 1: decide from the text alone. Returns the request, two team results and a hint."""
-    text_X = embed_report(text)
-    result = assess_text(BUNDLE, text_X)
-    score, threshold = float(result["score"][0]), BUNDLE["ask_threshold"]
-    if result["ask"][0]:
-        message = ("### 📷 Please send a photo\n"
-                   "A photo is likely to change the decision for this report.")
-        hint = ("Add a photo on the left and press **2. Check the photo and decide**. "
-                "Until then, the final decision comes from the text.")
-    else:
-        message = ("### ✅ No photo needed\n"
-                   "The text is clear enough; a photo would probably not change the decision.")
-        hint = ("The final decision comes from the text. You can still add a photo and press "
-                "**2. Check the photo and decide** to see what the photo checks say.")
-    message += (f"\n\nPhoto-request score: **{score:.2f}** "
-                f"(a photo is asked when the score is at least {threshold:.2f}, about 30% of reports).")
-    teams = team_probabilities(result["text_probs"][0])
-    return message, teams, hint, teams
+def read_report(text: str) -> str:
+    """Step 1: decide from the text alone."""
+    result = assess_text(BUNDLE, embed_report(text))
+    ask, score, threshold = bool(result["ask"][0]), float(result["score"][0]), BUNDLE["ask_threshold"]
+    probs = result["text_probs"][0]
+    waiting = ("<p>Add a photo in the Photo panel and press <strong>Check the photo</strong>.</p>" if ask else
+               "<p>Not needed. You can still add a photo to see what the checks say.</p>")
+    return board(
+        f'<div class="tiles">{photo_tile(ask, score, threshold)}{route_tile(probs, "from the text only")}</div>',
+        trace(text, probs, ask, score, threshold, ("pending", waiting)),
+    )
 
 
-def check_photo(text: str, photo):
+def pick_example(text: str):
+    """Fill the report box with an example and read it, in one step."""
+    return text, read_report(text)
+
+
+def check_photo(text: str, photo) -> str:
     """Step 2: check the photo, if there is one, and make the final decision."""
     text_X = embed_report(text)
-    text_probs = assess_text(BUNDLE, text_X)["text_probs"]
+    text_result = assess_text(BUNDLE, text_X)
+    ask, score, threshold = bool(text_result["ask"][0]), float(text_result["score"][0]), BUNDLE["ask_threshold"]
+    text_probs = text_result["text_probs"]
     if photo is None:
-        return ("No photo was added, so the final decision comes from the text only.",
-                team_probabilities(text_probs[0]))
+        body = "<p>No photo was added, so the team comes from the text.</p>"
+        return board(
+            f'<div class="tiles">{photo_tile(ask, score, threshold)}'
+            f'{route_tile(text_probs[0], "from the text only")}</div>',
+            trace(text, text_probs[0], ask, score, threshold, ("skipped", body)),
+        )
     view = clip_view(photo)
     image_X = embed_image_batch([view], CLIP_MODEL, PROCESSOR, DEVICE)
     result = assess_photo(BUNDLE, text_X, text_probs, image_X, [sharpness(view)])
-    lines = [
-        "### Photo checks",
-        "- **Quality:** " + ("✅ sharp enough" if result["quality_ok"][0]
-                             else "❌ too blurred or too noisy; ask the reporter for a new photo"),
-        "- **Match with the text:** " + (f"✅ the photo fits the text (similarity {result['match'][0]:.2f})"
-                                         if result["match_ok"][0] else
-                                         f"❌ the photo seems to be about something else "
-                                         f"(similarity {result['match'][0]:.2f})"),
-        "- **Conflict:** " + ("⚠️ the text and the photo point to different teams; please check"
-                              if result["flagged"][0] else "✅ no conflict found"),
-        "",
-        "**The final decision uses the photo.**" if result["use"][0]
-        else "**The photo was not used; the final decision comes from the text only.**",
-    ]
-    return "\n".join(lines), team_probabilities(result["probs"][0])
+    used = bool(result["use"][0])
+    note = "Photo received and used." if used else "Photo received but not used."
+    how = "with the photo" if used else "from the text only"
+    return board(
+        f'<div class="tiles">{photo_tile(ask, score, threshold, note)}'
+        f'{route_tile(result["probs"][0], how, text_probs[0])}</div>',
+        trace(text, text_probs[0], ask, score, threshold, ("done", checks_list(result))),
+    )
 
 
-with gr.Blocks(title="Ask for a photo only when it helps", analytics_enabled=False) as demo:
-    gr.Markdown(INTRO)
-    with gr.Row():
-        with gr.Column():
-            report = gr.Textbox(label="Report", lines=3, placeholder="What is happening, and where?")
-            read_button = gr.Button("1. Read the report", variant="primary")
-            examples = gr.Examples(EXAMPLES, inputs=report, label="Example reports (click one)")
-            photo = gr.Image(label="Photo (optional)", type="pil", sources=["upload", "clipboard"])
-            photo_button = gr.Button("2. Check the photo and decide")
-        with gr.Column():
-            request = gr.Markdown("*Press **1. Read the report** to start.*")
-            text_decision = gr.Label(label="Team from the text only", num_top_classes=3)
-            checks = gr.Markdown()
-            final_decision = gr.Label(label="Final decision", num_top_classes=3)
-    step_one = [request, text_decision, checks, final_decision]
-    read_button.click(read_report, inputs=report, outputs=step_one)
-    examples.load_input_event.then(read_report, inputs=report, outputs=step_one)
-    photo_button.click(check_photo, inputs=[report, photo], outputs=[checks, final_decision])
+with gr.Blocks(title="AskPhoto: ask for a photo only when it helps", theme=THEME, css=CSS, head=HEAD,
+               analytics_enabled=False) as demo:
+    gr.HTML(APPBAR, elem_id="appbar", padding=False)
+    with gr.Row(elem_id="workspace", equal_height=False):
+        with gr.Column(scale=4, min_width=320):
+            with gr.Column(elem_id="report-panel"):
+                gr.HTML(panel_head("New report", "Write what is happening and where."), padding=False)
+                report = gr.Textbox(show_label=False, container=False, lines=4,
+                                    placeholder="For example: the road to the hospital is flooded")
+                read_button = gr.Button("Read the report", variant="primary")
+                gr.HTML('<p class="sub">Or try an example</p>', padding=False)
+                example_buttons = [gr.Button(text, elem_classes="example") for text in EXAMPLES]
+            with gr.Column(elem_id="photo-panel"):
+                gr.HTML(panel_head("Photo", "Optional. Add one when the system asks, or to test the checks."),
+                        padding=False)
+                photo = gr.Image(show_label=False, container=False, type="pil", height=220,
+                                 sources=["upload", "clipboard"])
+                samples = (gr.Examples(SAMPLE_PHOTOS, inputs=photo, label="Sample photos")
+                           if SAMPLE_PHOTOS else None)
+                photo_button = gr.Button("Check the photo", variant="secondary")
+        with gr.Column(scale=7, min_width=360):
+            decision = gr.HTML(IDLE, elem_id="decision", padding=False)
+
+    read_button.click(read_report, inputs=report, outputs=decision)
+    report.submit(read_report, inputs=report, outputs=decision)
+    for button, text in zip(example_buttons, EXAMPLES):
+        button.click(partial(pick_example, text), outputs=[report, decision], api_name=False)
+    photo_button.click(check_photo, inputs=[report, photo], outputs=decision)
+    if samples is not None:
+        samples.load_input_event.then(check_photo, inputs=[report, photo], outputs=decision)
 
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(allowed_paths=[str(SAMPLE_PHOTO_DIR)])
