@@ -10,3 +10,4 @@
 *.npz binary
 *.docx binary
 *.pptx binary
+*.joblib binary
