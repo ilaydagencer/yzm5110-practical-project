@@ -50,3 +50,9 @@ at the same share of reports asked (the "budget").
 5. A conflict flag separates the natural conflict pairs from the agreeing pairs with AUROC ≥ 0.70.
 
 Each criterion is reported as met or not met. Criteria that are not met are reported as they are.
+
+## Added on 1 December 2026, before the test run
+
+The test run also reports the checks of design note D10 (quality check, match check and the
+conflict flag as a warning) in every robustness test. Their limits are taken from the clean dev
+pairs and are not changed on test. These are extra results; the criteria above do not change.

@@ -96,3 +96,21 @@ Four kinds of damage at three strengths: blur, darkness, JPEG compression and no
 
 **Why.** Photos sent during a disaster are often taken at night or without power (dark), in a
 hurry (blurred), on a slow network (compressed) or in low light (noisy).
+
+## D10 — Checks on a photo that arrives (2026-12-01)
+
+Chosen on dev after the trials in R006. The limits come from the clean dev pairs and stay fixed
+for the test run. A photo that is "not used" leaves the decision to the text-only model; in the
+demo, the reporter is asked again.
+
+- **Quality check:** the photo is not used if it is blurrier or noisier than 99.5% of clean
+  photos (sharpness outside the 0.5% tails). A brightness check was dropped, because dark photos
+  still helped.
+- **Match check:** the photo is not used if its CLIP cosine with the text is in the lowest 5% of
+  clean pairs. It catches photos that are about something else.
+- **Conflict flag:** the text-only and image-only models disagree (`conflict_score`). It only
+  warns the operator. Discarding flagged photos throws away many useful photos too, because a
+  photo that corrects the text often disagrees with it.
+
+**Why.** Each check is simple and can be explained to an operator. In R006, other options were
+worse: a brightness check, a check of how unusual the CLIP embedding is, and a confidence check.

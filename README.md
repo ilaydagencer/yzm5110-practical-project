@@ -15,8 +15,9 @@ however, costs time, mobile data and battery, can be unsafe, and gives operators
 images to check.
 
 This project builds a small text + image system that reads the text first and asks for a photo
-only when the photo is likely to change the decision. When a photo arrives, the system also
-checks whether it is usable (not too dark or blurred) and whether it contradicts the text.
+only when the photo is likely to change the decision. When a photo arrives, the system checks
+whether it is sharp enough and whether it matches the text, and warns the operator when the text
+and the photo point to different teams.
 
 ## Planned components
 
@@ -24,6 +25,7 @@ checks whether it is usable (not too dark or blurred) and whether it contradicts
 - A fused text + image classifier.
 - Photo-request policies: never, always, random, text uncertainty, and a learned policy.
 - Tests with missing, corrupted and conflicting photos.
+- Checks on a photo that arrives: quality, match with the text, and a conflict warning.
 - A Gradio demo with runnable instructions.
 
 Each component is added in its own commit. The tags `v0.1` to `v1.0` mark the milestones.
