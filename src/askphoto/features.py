@@ -40,11 +40,16 @@ def embed_texts(texts: list[str], model, processor, device: str, batch_size: int
 
 
 @torch.no_grad()
+def embed_image_batch(images: list[Image.Image], model, processor, device: str) -> np.ndarray:
+    """Return one embedding per image in a list of already opened images."""
+    inputs = processor(images=images, return_tensors="pt").to(device)
+    return to_unit_length(model.get_image_features(**inputs))
+
+
 def embed_images(paths: list[Path], model, processor, device: str, batch_size: int = 64) -> np.ndarray:
     """Return one embedding per image file."""
     batches = []
     for start in range(0, len(paths), batch_size):
         images = [Image.open(path).convert("RGB") for path in paths[start:start + batch_size]]
-        inputs = processor(images=images, return_tensors="pt").to(device)
-        batches.append(to_unit_length(model.get_image_features(**inputs)))
+        batches.append(embed_image_batch(images, model, processor, device))
     return np.concatenate(batches)

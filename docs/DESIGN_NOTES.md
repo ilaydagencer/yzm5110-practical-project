@@ -82,3 +82,17 @@ into a right one. Reports with the highest predictions are asked for a photo.
 
 **Why.** Text uncertainty asks when the text model is unsure, but the photo cannot fix every
 unsure case. The learned policy aims directly at the cases where the photo changes the decision.
+
+## D9 — Damaged photos (2026-12-01)
+
+Four kinds of damage at three strengths: blur, darkness, JPEG compression and noise.
+
+- **Where:** the damage is applied to the 224 × 224 view that CLIP sees, so a strength means the
+  same for a small and a large photo.
+- **Strengths:** blur, JPEG and noise use severities 1, 3 and 5 of ImageNet-C (Hendrycks and
+  Dietterich, 2019). Darkness is not in ImageNet-C; it keeps 50%, 30% or 10% of the brightness.
+- **Repeatable:** the noise of each photo comes from a fixed seed.
+- **Quality check:** the brightness and sharpness of every damaged photo are saved too.
+
+**Why.** Photos sent during a disaster are often taken at night or without power (dark), in a
+hurry (blurred), on a slow network (compressed) or in low light (noisy).
