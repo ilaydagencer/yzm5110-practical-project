@@ -66,3 +66,19 @@ labels agree in 45% of the humanitarian pairs and in 70% of the informative pair
 - The text + image model puts the two embeddings side by side. On humanitarian dev it beats
   averaging the two single-modality models (0.803 vs 0.757).
 - When there is no photo, the text-only model decides.
+
+## D8 — The learned photo-request policy (2026-12-01)
+
+A small model reads the text and predicts whether the photo will turn a wrong text-only decision
+into a right one. Reports with the highest predictions are asked for a photo.
+
+- **Input:** the text embedding and the text-only class probabilities. It never sees the photo.
+- **Target:** "the photo fixes the decision". This is true for 15% of the train pairs.
+- **Training:** the target is computed from predictions on pairs the models did not see
+  (5 folds, the pairs of one tweet in the same fold). Predictions on training pairs are too good:
+  the target would then be true for only 7% of the pairs, against 14% on dev.
+- **Settings:** the same logistic regression as in D7. Nothing was tuned on dev.
+- **Oracle:** a hindsight policy that knows the answer. It is shown only as an upper reference.
+
+**Why.** Text uncertainty asks when the text model is unsure, but the photo cannot fix every
+unsure case. The learned policy aims directly at the cases where the photo changes the decision.
