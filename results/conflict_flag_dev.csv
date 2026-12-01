@@ -1,0 +1,4 @@
+flag,auroc_natural,auroc_swapped
+model disagreement (used),0.737,0.846
+1 - CLIP cosine,0.55,0.956
+trained detector,0.761,0.644

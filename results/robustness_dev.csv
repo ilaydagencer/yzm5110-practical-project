@@ -1,0 +1,92 @@
+test,condition,policy,guard,macro_f1,photo_used
+clean,clean,never,none,0.6608,0.0
+clean,clean,learned 30%,none,0.7544,0.3
+clean,clean,learned 30%,checks,0.7469,0.281
+clean,clean,learned 30%,discard flagged,0.6776,0.248
+missing,25% missing,learned 30%,none,0.7305,0.225
+missing,50% missing,learned 30%,none,0.7108,0.15
+missing,100% missing,learned 30%,none,0.6608,0.0
+damaged,blur_1,learned 30%,none,0.757,0.3
+damaged,blur_1,learned 30%,checks,0.7507,0.277
+damaged,blur_1,learned 30%,discard flagged,0.688,0.247
+damaged,blur_2,learned 30%,none,0.6926,0.3
+damaged,blur_2,learned 30%,checks,0.6608,0.0
+damaged,blur_2,learned 30%,discard flagged,0.663,0.241
+damaged,blur_3,learned 30%,none,0.6157,0.3
+damaged,blur_3,learned 30%,checks,0.6608,0.0
+damaged,blur_3,learned 30%,discard flagged,0.6495,0.231
+damaged,dark_1,learned 30%,none,0.7653,0.3
+damaged,dark_1,learned 30%,checks,0.757,0.28
+damaged,dark_1,learned 30%,discard flagged,0.693,0.25
+damaged,dark_2,learned 30%,none,0.7532,0.3
+damaged,dark_2,learned 30%,checks,0.7315,0.27
+damaged,dark_2,learned 30%,discard flagged,0.6838,0.251
+damaged,dark_3,learned 30%,none,0.6954,0.3
+damaged,dark_3,learned 30%,checks,0.6605,0.099
+damaged,dark_3,learned 30%,discard flagged,0.672,0.243
+damaged,jpeg_1,learned 30%,none,0.7588,0.3
+damaged,jpeg_1,learned 30%,checks,0.759,0.271
+damaged,jpeg_1,learned 30%,discard flagged,0.6944,0.248
+damaged,jpeg_2,learned 30%,none,0.7342,0.3
+damaged,jpeg_2,learned 30%,checks,0.7293,0.279
+damaged,jpeg_2,learned 30%,discard flagged,0.6892,0.253
+damaged,jpeg_3,learned 30%,none,0.6859,0.3
+damaged,jpeg_3,learned 30%,checks,0.7006,0.223
+damaged,jpeg_3,learned 30%,discard flagged,0.6619,0.242
+damaged,noise_1,learned 30%,none,0.743,0.3
+damaged,noise_1,learned 30%,checks,0.7301,0.271
+damaged,noise_1,learned 30%,discard flagged,0.6908,0.25
+damaged,noise_2,learned 30%,none,0.6824,0.3
+damaged,noise_2,learned 30%,checks,0.6698,0.066
+damaged,noise_2,learned 30%,discard flagged,0.6563,0.244
+damaged,noise_3,learned 30%,none,0.6477,0.3
+damaged,noise_3,learned 30%,checks,0.6608,0.0
+damaged,noise_3,learned 30%,discard flagged,0.6532,0.224
+swapped,swapped,learned 30%,none,0.5307,0.3
+swapped,swapped,learned 30%,checks,0.6257,0.093
+swapped,swapped,learned 30%,discard flagged,0.6301,0.152
+clean,clean,always,none,0.8033,1.0
+clean,clean,always,checks,0.8,0.939
+clean,clean,always,discard flagged,0.7118,0.899
+missing,25% missing,always,none,0.7708,0.75
+missing,50% missing,always,none,0.7274,0.5
+missing,100% missing,always,none,0.6608,0.0
+damaged,blur_1,always,none,0.819,1.0
+damaged,blur_1,always,checks,0.8034,0.9
+damaged,blur_1,always,discard flagged,0.722,0.9
+damaged,blur_2,always,none,0.7076,1.0
+damaged,blur_2,always,checks,0.6608,0.0
+damaged,blur_2,always,discard flagged,0.6759,0.891
+damaged,blur_3,always,none,0.5198,1.0
+damaged,blur_3,always,checks,0.6608,0.0
+damaged,blur_3,always,discard flagged,0.5946,0.837
+damaged,dark_1,always,none,0.8195,1.0
+damaged,dark_1,always,checks,0.8143,0.931
+damaged,dark_1,always,discard flagged,0.7351,0.908
+damaged,dark_2,always,none,0.8159,1.0
+damaged,dark_2,always,checks,0.79,0.895
+damaged,dark_2,always,discard flagged,0.7276,0.908
+damaged,dark_3,always,none,0.6917,1.0
+damaged,dark_3,always,checks,0.6551,0.342
+damaged,dark_3,always,discard flagged,0.6761,0.874
+damaged,jpeg_1,always,none,0.8163,1.0
+damaged,jpeg_1,always,checks,0.8163,0.916
+damaged,jpeg_1,always,discard flagged,0.7368,0.902
+damaged,jpeg_2,always,none,0.7735,1.0
+damaged,jpeg_2,always,checks,0.7702,0.929
+damaged,jpeg_2,always,discard flagged,0.7267,0.907
+damaged,jpeg_3,always,none,0.6842,1.0
+damaged,jpeg_3,always,checks,0.707,0.756
+damaged,jpeg_3,always,discard flagged,0.6606,0.883
+damaged,noise_1,always,none,0.7902,1.0
+damaged,noise_1,always,checks,0.7671,0.915
+damaged,noise_1,always,discard flagged,0.7185,0.896
+damaged,noise_2,always,none,0.7125,1.0
+damaged,noise_2,always,checks,0.6778,0.214
+damaged,noise_2,always,discard flagged,0.6657,0.884
+damaged,noise_3,always,none,0.5973,1.0
+damaged,noise_3,always,checks,0.6608,0.0
+damaged,noise_3,always,discard flagged,0.6335,0.822
+swapped,swapped,always,none,0.2929,1.0
+swapped,swapped,always,checks,0.5774,0.233
+swapped,swapped,always,discard flagged,0.5798,0.467
