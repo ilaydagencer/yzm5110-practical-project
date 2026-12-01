@@ -1,7 +1,8 @@
 import numpy as np
+import pandas as pd
 import pytest
 
-from askphoto.policies import (decide, gain_recovered, out_of_fold_probs, photo_fixes,
+from askphoto.policies import (decide, gain_recovered, out_of_fold_probs, photo_fixes, train_system,
                                uncertainty_scores)
 
 CLASSES = np.array(["fire", "flood"])
@@ -53,3 +54,20 @@ def test_out_of_fold_probs_cover_every_pair():
 
 def test_gain_recovered():
     assert gain_recovered(0.75, 0.70, 0.80) == pytest.approx(0.5)
+
+
+def test_train_system_returns_every_part():
+    rng = np.random.default_rng(0)
+    labels = np.repeat(["fire", "flood", "storm"], 40)
+    image_ids = [f"img{i}" for i in range(len(labels))]
+    pairs = pd.DataFrame({"image_id": image_ids, "tweet_id": np.arange(len(labels)) // 2, "text_label": labels})
+    centres = {"fire": 0.0, "flood": 1.0, "storm": 2.0}
+    text = rng.normal(size=(len(labels), 4)) + np.array([centres[l] for l in labels])[:, None]
+    features = {"index": {image_id: row for row, image_id in enumerate(image_ids)},
+                "text": text, "image": rng.normal(size=(len(labels), 4))}
+
+    system = train_system(pairs, features)
+
+    assert list(system["classes"]) == ["fire", "flood", "storm"]
+    assert {"text", "image", "both", "policy"} <= set(system)
+    assert system["fixes_train"].shape == (len(labels),)

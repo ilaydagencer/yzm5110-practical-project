@@ -16,10 +16,10 @@ import pandas as pd
 from sklearn.metrics import f1_score
 
 from askphoto.data import load_pairs
-from askphoto.models import feature_matrix, load_features, train_classifier
+from askphoto.models import feature_matrix, load_features
 from askphoto.paths import RESULTS_DIR
-from askphoto.policies import (decide, gain_recovered, learned_scores, out_of_fold_probs,
-                               photo_fixes, train_learned_policy, uncertainty_scores)
+from askphoto.policies import (decide, gain_recovered, learned_scores, photo_fixes, train_system,
+                               uncertainty_scores)
 
 BUDGETS = np.round(np.arange(0, 1.0001, 0.05), 2)
 RANDOM_SEEDS = 20
@@ -34,27 +34,17 @@ def main() -> None:
     pairs = load_pairs("humanitarian")
     pairs = pairs[pairs["agree"]]
     train, dev = pairs[pairs["split"] == "train"], pairs[pairs["split"] == "dev"]
-    y_train, y_dev = train["text_label"].to_numpy(), dev["text_label"].to_numpy()
-    text_train, both_train = feature_matrix(train, features, "text"), feature_matrix(train, features, "both")
+    y_dev = dev["text_label"].to_numpy()
     text_dev, both_dev = feature_matrix(dev, features, "text"), feature_matrix(dev, features, "both")
 
-    # The two decision models, trained on all of train.
-    text_model = train_classifier(text_train, y_train)
-    both_model = train_classifier(both_train, y_train)
-    classes = text_model.classes_
-    text_probs, both_probs = text_model.predict_proba(text_dev), both_model.predict_proba(both_dev)
-
-    # The learned policy, trained on out-of-fold predictions so that its target is realistic.
-    groups = train["tweet_id"].to_numpy()
-    oof_text = out_of_fold_probs(text_train, y_train, groups)
-    oof_both = out_of_fold_probs(both_train, y_train, groups)
-    fixes_train = photo_fixes(classes[oof_text.argmax(1)], classes[oof_both.argmax(1)], y_train)
-    policy = train_learned_policy(text_train, oof_text, fixes_train)
+    system = train_system(train, features)
+    classes, fixes_train = system["classes"], system["fixes_train"]
+    text_probs, both_probs = system["text"].predict_proba(text_dev), system["both"].predict_proba(both_dev)
 
     fixes_dev = photo_fixes(classes[text_probs.argmax(1)], classes[both_probs.argmax(1)], y_dev)
     scores = {
         "text uncertainty": uncertainty_scores(text_probs),
-        "learned": learned_scores(policy, text_dev, text_probs),
+        "learned": learned_scores(system["policy"], text_dev, text_probs),
         "oracle (hindsight)": fixes_dev.astype(float),   # reference only: knows the answer
     }
 
