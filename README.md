@@ -73,6 +73,7 @@ does not count as a new contribution here.
 
 ## Project records
 
+- [docs/PROTOCOL.md](docs/PROTOCOL.md): what will be measured on the test split, fixed in advance.
 - [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md): the main decisions and why they were made.
 - [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md): every run.
 - [REUSE.md](REUSE.md): what is reused and what is new.

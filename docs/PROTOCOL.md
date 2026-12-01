@@ -1,0 +1,52 @@
+# Evaluation protocol (pre-registered)
+
+Written on 29 November 2026, before any photo-request policy was built or run. It fixes what
+will be measured on the test split and what counts as success. A later change to this file must
+be committed with its reason before the test run. A change made after the test run is reported as
+a post-hoc change.
+
+## Data
+
+- Task: humanitarian category, 5 classes (design note D7).
+- Main evaluation: pairs whose text and image labels agree (D6). Train is used for fitting, dev
+  for every choice, and test **once**, at the end.
+- Conflict test: pairs whose text and image labels disagree.
+
+## Photo-request policies
+
+Each policy sees only the text and decides whether to ask for the photo. If it asks, the
+text + image model decides; otherwise the text-only model decides (D7). Every policy is compared
+at the same share of reports asked (the "budget").
+
+| Policy | Asks for the photo when |
+|---|---|
+| Never | never (text only) |
+| Always | always |
+| Random | at random |
+| Text uncertainty | the text-only model is least sure (lowest top probability) |
+| **Learned (ours)** | a small model, trained on the train split, predicts that the photo will turn a wrong text-only decision into a right one |
+
+## Metrics
+
+- Macro-F1 at budgets of 10%, 20%, 30%, 40% and 50%, and the full curve from 0% to 100%.
+- Gain recovered at 30%: (F1 of the policy − F1 of Never) / (F1 of Always − F1 of Never).
+- 95% intervals from 1,000 bootstrap resamples of the test pairs. Random is averaged over 20 seeds.
+
+## Robustness tests
+
+- **Missing:** the requested photo does not arrive for 25%, 50% or 100% of the requests. The text-only
+  model then decides.
+- **Corrupted:** the photo is blurred, darkened, JPEG-compressed or noisy, at three strengths.
+- **Conflicting:** the photo comes from a report of another class (swapped), and the natural
+  conflict pairs with disagreeing labels.
+
+## Success criteria (checked on test)
+
+1. At 30% budget, Learned has a higher macro-F1 than Random, with the 95% interval of the
+   difference above 0.
+2. At 30% budget, Learned recovers at least half of the photo gain (gain recovered ≥ 0.5).
+3. Learned is compared with Text uncertainty at 30% budget and the result is reported either way.
+4. With missing photos, macro-F1 is never more than 0.01 below Never.
+5. A conflict flag separates the natural conflict pairs from the agreeing pairs with AUROC ≥ 0.70.
+
+Each criterion is reported as met or not met. Criteria that are not met are reported as they are.
