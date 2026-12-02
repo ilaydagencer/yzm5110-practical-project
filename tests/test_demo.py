@@ -4,7 +4,7 @@ import numpy as np
 
 from askphoto.demo import assess_photo, assess_text, load_demo_model, save_demo_model
 from askphoto.models import train_classifier
-from askphoto.policies import learned_scores
+from askphoto.policies import learned_scores, policy_features
 
 
 def small_bundle(**limits) -> dict:
@@ -17,7 +17,7 @@ def small_bundle(**limits) -> dict:
         "text": text,
         "image": train_classifier(X, y),
         "both": train_classifier(np.hstack([X, X]), y),
-        "policy": train_classifier(np.hstack([X, text.predict_proba(X)]), np.arange(40) % 2 == 0),
+        "policy": train_classifier(policy_features(text.predict_proba(X)), np.arange(40) % 2 == 0),
         "ask_threshold": 0.5,
         "limits": {"quality": (10.0, 100.0), "match": -1.0, "conflict": 2.0, **limits},
     }
@@ -29,7 +29,7 @@ def report() -> np.ndarray:
 
 def test_ask_only_when_the_score_reaches_the_threshold():
     bundle = small_bundle()
-    score = learned_scores(bundle["policy"], report(), bundle["text"].predict_proba(report()))[0]
+    score = learned_scores(bundle["policy"], bundle["text"].predict_proba(report()))[0]
 
     bundle["ask_threshold"] = score
     assert assess_text(bundle, report())["ask"][0]

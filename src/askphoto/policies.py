@@ -8,7 +8,7 @@ decides them. The text-only model decides all other reports.
 import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold
 
-from askphoto.models import feature_matrix, train_classifier
+from askphoto.models import REGULARISATION, feature_matrix, train_classifier, train_modality
 
 MAIN_BUDGET = 0.3   # share of reports asked for a photo in the main results (docs/PROTOCOL.md)
 
@@ -43,7 +43,7 @@ def photo_fixes(text_pred, both_pred, y_true) -> np.ndarray:
     return (np.asarray(text_pred) != np.asarray(y_true)) & (np.asarray(both_pred) == np.asarray(y_true))
 
 
-def out_of_fold_probs(X, y, groups, folds: int = 5) -> np.ndarray:
+def out_of_fold_probs(X, y, groups, folds: int = 5, C: float = 1.0) -> np.ndarray:
     """Class probabilities for every training pair from a model that did not see it.
 
     Pairs of the same tweet stay in the same fold, so a tweet's text is never
@@ -54,24 +54,36 @@ def out_of_fold_probs(X, y, groups, folds: int = 5) -> np.ndarray:
     probs = np.zeros((len(y), len(classes)))
     splitter = StratifiedGroupKFold(n_splits=folds)
     for fit_rows, predict_rows in splitter.split(X, y, groups):
-        model = train_classifier(X[fit_rows], y[fit_rows])
+        model = train_classifier(X[fit_rows], y[fit_rows], C=C)
         assert list(model.classes_) == list(classes), "every fold must contain every class"
         probs[predict_rows] = model.predict_proba(X[predict_rows])
     return probs
 
 
-def train_learned_policy(text_X, text_probs, fixes):
-    """Learned policy: predict, from the text, whether the photo will fix the decision.
+def policy_features(text_probs: np.ndarray) -> np.ndarray:
+    """What the learned policy sees (design note D13): seven numbers per report.
 
-    Input: the text embedding and the text-only probabilities.
+    The five class probabilities of the text-only model, their entropy (how
+    spread out they are) and the gap between the two most likely classes.
+    """
+    p = np.clip(np.asarray(text_probs, dtype=float), 1e-12, 1.0)
+    top_two = np.sort(p, axis=1)[:, -2:]
+    entropy = -(p * np.log(p)).sum(axis=1)
+    return np.column_stack([p, entropy, top_two[:, 1] - top_two[:, 0]])
+
+
+def train_learned_policy(text_probs, fixes):
+    """Learned policy: predict, from the text alone, whether the photo will fix the decision.
+
+    Input: policy_features of the text-only probabilities.
     Target: photo_fixes(...) computed with out-of-fold predictions on the train split.
     """
-    return train_classifier(np.hstack([text_X, text_probs]), fixes)
+    return train_classifier(policy_features(text_probs), fixes)
 
 
-def learned_scores(policy, text_X, text_probs) -> np.ndarray:
+def learned_scores(policy, text_probs) -> np.ndarray:
     """Probability, according to the learned policy, that the photo fixes the decision."""
-    return policy.predict_proba(np.hstack([text_X, text_probs]))[:, 1]
+    return policy.predict_proba(policy_features(text_probs))[:, 1]
 
 
 def train_system(train, features) -> dict:
@@ -83,20 +95,20 @@ def train_system(train, features) -> dict:
     """
     y = train["text_label"].to_numpy()
     text_X, both_X = feature_matrix(train, features, "text"), feature_matrix(train, features, "both")
-    text_model = train_classifier(text_X, y)
+    text_model = train_modality(text_X, y, "text")
     classes = text_model.classes_
 
     # The learned policy, trained on out-of-fold predictions so that its target is realistic.
     groups = train["tweet_id"].to_numpy()
-    oof_text = out_of_fold_probs(text_X, y, groups)
-    oof_both = out_of_fold_probs(both_X, y, groups)
+    oof_text = out_of_fold_probs(text_X, y, groups, C=REGULARISATION["text"])
+    oof_both = out_of_fold_probs(both_X, y, groups, C=REGULARISATION["both"])
     fixes = photo_fixes(classes[oof_text.argmax(1)], classes[oof_both.argmax(1)], y)
     return {
         "classes": classes,
         "text": text_model,
-        "image": train_classifier(feature_matrix(train, features, "image"), y),
-        "both": train_classifier(both_X, y),
-        "policy": train_learned_policy(text_X, oof_text, fixes),
+        "image": train_modality(feature_matrix(train, features, "image"), y, "image"),
+        "both": train_modality(both_X, y, "both"),
+        "policy": train_learned_policy(oof_text, fixes),
         "fixes_train": fixes,
     }
 

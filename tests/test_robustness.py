@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 
 from askphoto.quality import is_usable, sharpness_limits
-from askphoto.robustness import check_limits, conflict_score, drop_photos, swap_photos, text_photo_match
+from askphoto.robustness import (check_limits, conflict_score, drop_photos, swap_photos, text_photo_match,
+                                 wrong_photo_rows)
 
 
 def test_drop_photos_removes_the_given_share_of_requested_photos_only():
@@ -48,3 +49,16 @@ def test_check_limits_follow_the_clean_pairs():
     assert limits["quality"][0] < 10 and limits["quality"][1] > 989
     assert np.mean(text_photo_match(text, image) < limits["match"]) == pytest.approx(0.05, abs=0.01)
     assert np.mean(conflict_score(probs, probs[::-1]) > limits["conflict"]) == pytest.approx(0.10, abs=0.01)
+
+
+def test_only_the_given_share_of_requested_photos_is_wrong():
+    labels = np.array(["fire", "flood", "storm", "fire", "flood", "storm", "fire", "flood"])
+    asked = np.array([True, True, True, True, False, False, False, False])
+
+    rows = wrong_photo_rows(asked, labels, 0.5, np.random.default_rng(0))
+    changed = rows != np.arange(len(labels))
+
+    assert changed.sum() == 2 and not changed[~asked].any()
+    assert (labels[rows[changed]] != labels[changed]).all()
+    every = wrong_photo_rows(asked, labels, 1.0, np.random.default_rng(0))
+    assert (every != np.arange(len(labels)))[asked].all()

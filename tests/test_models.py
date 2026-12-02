@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from askphoto.models import feature_matrix, late_fusion, train_classifier
+from askphoto.models import C_GRID, REGULARISATION, feature_matrix, late_fusion, train_classifier
 
 
 def make_features():
@@ -35,3 +35,8 @@ def test_late_fusion_averages_probabilities():
     text = np.array([[0.8, 0.2]])
     image = np.array([[0.4, 0.6]])
     assert np.allclose(late_fusion(text, image), [[0.6, 0.4]])
+
+
+def test_every_modality_has_a_regularisation_from_the_grid():
+    assert set(REGULARISATION) == {"text", "image", "both"}
+    assert all(C in C_GRID for C in REGULARISATION.values())

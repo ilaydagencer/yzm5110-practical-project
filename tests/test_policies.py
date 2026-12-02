@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from askphoto.policies import (decide, gain_recovered, out_of_fold_probs, photo_fixes, train_system,
-                               uncertainty_scores)
+from askphoto.policies import (decide, gain_recovered, out_of_fold_probs, photo_fixes, policy_features,
+                               train_system, uncertainty_scores)
 
 CLASSES = np.array(["fire", "flood"])
 TEXT_PROBS = np.array([[0.9, 0.1], [0.6, 0.4], [0.8, 0.2], [0.55, 0.45]])   # text says "fire"
@@ -71,3 +71,11 @@ def test_train_system_returns_every_part():
     assert list(system["classes"]) == ["fire", "flood", "storm"]
     assert {"text", "image", "both", "policy"} <= set(system)
     assert system["fixes_train"].shape == (len(labels),)
+
+
+def test_policy_features_measure_how_unsure_the_text_model_is():
+    sure, unsure = policy_features(np.array([[1.0, 0.0]])), policy_features(np.array([[0.5, 0.5]]))
+
+    assert sure.shape == (1, 4)                       # two probabilities, entropy, gap
+    assert sure[0, 2] == pytest.approx(0.0, abs=1e-6) and unsure[0, 2] == pytest.approx(np.log(2))
+    assert sure[0, 3] == pytest.approx(1.0) and unsure[0, 3] == pytest.approx(0.0)

@@ -71,3 +71,20 @@ Every policy is scored on the same 1,000 resamples, so the differences between p
 paired. For criterion 5, the agreeing pairs and the conflict pairs are resampled separately.
 Criterion 4 uses the mean over 20 seeds and has no interval. Step 4 was first run on dev, where it
 reproduced the dev results exactly.
+
+## Changes before the test run (added on 2 December 2026)
+
+Two choices were improved before the test run. Both were made on the train split only, with
+dev as a check (design notes D12 and D13):
+
+- The regularisation of every classifier is chosen by cross-validation on train.
+- The learned policy sees seven numbers from the text-only model instead of the text embedding.
+  It still predicts whether the photo will turn a wrong text-only decision into a right one.
+
+The robustness tests also include partly wrong photos: 25% and 50% of the requested photos come
+from a report of another class, next to the case where all of them do (D14). The checks of D10 do
+not change.
+
+The criteria do not change. The test run also reports two extra results: the learned policy with
+its threshold fixed on dev, as in the demo, with the share of reports it actually asks for; and
+the F1 of every class.

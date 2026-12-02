@@ -1,8 +1,9 @@
 """Train the text-only, image-only and text + image classifiers and score them on dev.
 
 Only pairs whose text and image labels agree are used (design note D6).
-The models are trained on the train split and scored on the dev split.
-The test split is not used here (design note D5).
+The models are trained on the train split and scored on the dev split. Each
+classifier uses the regularisation chosen on train (design note D12); the
+informative task uses the same values. The test split is not used here (D5).
 
 Writes results/baselines_dev.csv.
 
@@ -14,7 +15,7 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score
 
 from askphoto.data import load_pairs
-from askphoto.models import feature_matrix, late_fusion, load_features, train_classifier
+from askphoto.models import feature_matrix, late_fusion, load_features, train_modality
 from askphoto.paths import RESULTS_DIR
 
 
@@ -41,7 +42,7 @@ def main() -> None:
 
         probs = {}
         for modality in ["text", "image", "both"]:
-            model = train_classifier(feature_matrix(train, features, modality), y_train)
+            model = train_modality(feature_matrix(train, features, modality), y_train, modality)
             probs[modality] = model.predict_proba(feature_matrix(dev, features, modality))
             classes = model.classes_
             y_pred = classes[probs[modality].argmax(axis=1)]

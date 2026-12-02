@@ -51,7 +51,7 @@ def main() -> None:
     fixes = photo_fixes(classes[text_probs.argmax(1)], classes[both_probs.argmax(1)], y)
     scores = {
         "text uncertainty": uncertainty_scores(text_probs),
-        "learned": learned_scores(system["policy"], text_X, text_probs),
+        "learned": learned_scores(system["policy"], text_probs),
         "oracle (hindsight)": fixes.astype(float),   # reference only: knows the answer
     }
 

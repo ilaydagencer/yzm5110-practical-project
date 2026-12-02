@@ -28,7 +28,7 @@ def load_demo_model(path=DEMO_MODEL_FILE) -> dict:
 def assess_text(bundle: dict, text_X) -> dict:
     """Decide from the text alone: class probabilities, the policy score and whether to ask."""
     text_probs = bundle["text"].predict_proba(text_X)
-    score = learned_scores(bundle["policy"], text_X, text_probs)
+    score = learned_scores(bundle["policy"], text_probs)
     return {"text_probs": text_probs, "score": score, "ask": score >= bundle["ask_threshold"]}
 
 

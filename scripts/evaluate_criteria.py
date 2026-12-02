@@ -6,8 +6,13 @@ resamples, so the differences between policies are paired. Random is averaged
 over 20 seeds. Criterion 4 is read from robustness_<split>.csv, so run
 evaluate_robustness.py with the same split first.
 
-Writes results/main_<split>.csv (macro-F1 at 10% to 50% with intervals) and
-results/criteria_<split>.csv (each criterion, its value, interval and result).
+Two extra results are added: the learned policy with its threshold fixed on dev,
+as in the demo (the share of reports it asks for is whatever that threshold
+gives), and the F1 of every class.
+
+Writes results/main_<split>.csv (macro-F1 at 10% to 50% with intervals),
+results/criteria_<split>.csv (each criterion, its value, interval and result) and
+results/per_class_<split>.csv (F1 of every class).
 
 Usage, from the repository folder with the project venv:
     python scripts/evaluate_criteria.py                 dev, a dry run of the test run
@@ -18,13 +23,13 @@ import argparse
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import f1_score, roc_auc_score
 
 from askphoto.data import load_pairs
 from askphoto.evaluation import bootstrap_rows, interval, macro_f1
 from askphoto.models import feature_matrix, load_features
 from askphoto.paths import RESULTS_DIR
-from askphoto.policies import MAIN_BUDGET, decide, learned_scores, train_system, uncertainty_scores
+from askphoto.policies import MAIN_BUDGET, combine, decide, learned_scores, train_system, uncertainty_scores
 from askphoto.robustness import conflict_score
 
 RESAMPLES = 1000
@@ -54,7 +59,7 @@ def main() -> None:
     text_probs = system["text"].predict_proba(text_X)
     both_probs = system["both"].predict_proba(feature_matrix(evaluated, features, "both"))
     scores = {"text uncertainty": uncertainty_scores(text_probs),
-              "learned": learned_scores(system["policy"], text_X, text_probs)}
+              "learned": learned_scores(system["policy"], text_probs)}
     predictions = {("never", 0.0): classes[text_probs.argmax(1)], ("always", 1.0): classes[both_probs.argmax(1)]}
     for budget in BUDGETS:
         for name, policy_scores in scores.items():
@@ -62,6 +67,15 @@ def main() -> None:
         for seed in range(RANDOM_SEEDS):
             random_scores = np.random.default_rng(seed).random(len(evaluated))
             predictions[("random", budget, seed)] = decide(random_scores, text_probs, both_probs, classes, budget)[0]
+
+    # The learned policy as in the demo: the threshold is the lowest dev score that is still asked
+    # when 30% of the dev reports are asked (D11). On another split it may ask a different share.
+    dev = agreeing[agreeing["split"] == "dev"]
+    dev_scores = learned_scores(system["policy"], system["text"].predict_proba(feature_matrix(dev, features, "text")))
+    threshold = np.sort(dev_scores)[::-1][round(MAIN_BUDGET * len(dev_scores)) - 1]
+    fixed_ask = scores["learned"] >= threshold
+    predictions[("learned, dev threshold", round(float(fixed_ask.mean()), 3))] = combine(
+        fixed_ask, text_probs, both_probs, classes)
 
     def scores_on(rows) -> dict:
         """Macro-F1 of every policy on the given rows; random is averaged over its seeds."""
@@ -83,6 +97,13 @@ def main() -> None:
                  for key in point]
     main_table = pd.DataFrame(main_rows).sort_values(["budget", "policy"]).round(4)
     main_table.to_csv(RESULTS_DIR / f"main_{args.split}.csv", index=False, lineterminator="\n")
+
+    shown = {"never": ("never", 0.0), "text uncertainty 30%": ("text uncertainty", MAIN_BUDGET),
+             "learned 30%": ("learned", MAIN_BUDGET), "always": ("always", 1.0)}
+    per_class = pd.DataFrame({"class": classes, "pairs": [int((y == c).sum()) for c in classes],
+                              **{name: f1_score(y, predictions[key], labels=classes, average=None)
+                                 for name, key in shown.items()}}).round(4)
+    per_class.to_csv(RESULTS_DIR / f"per_class_{args.split}.csv", index=False, lineterminator="\n")
 
     def gain(f) -> float:
         return (f[("learned", MAIN_BUDGET)] - f[("never", 0.0)]) / (f[("always", 1.0)] - f[("never", 0.0)])
@@ -128,8 +149,11 @@ def main() -> None:
     criteria.to_csv(RESULTS_DIR / f"criteria_{args.split}.csv", index=False, lineterminator="\n")
 
     print(f"Split: {args.split}, {len(evaluated)} agreeing pairs, {len(conflicts)} natural conflicts, "
-          f"{RESAMPLES} bootstrap resamples\n")
+          f"{RESAMPLES} bootstrap resamples")
+    print(f"With the dev threshold {threshold:.4f}, the learned policy asks {fixed_ask.mean():.1%} of the reports.\n")
     print(main_table.to_string(index=False))
+    print()
+    print(per_class.to_string(index=False))
     print()
     print(criteria.to_string(index=False))
 

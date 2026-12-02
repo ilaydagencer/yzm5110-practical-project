@@ -5,7 +5,7 @@ for every photo. The reports come from the dev split, or from the test split in
 the single test run. Each test changes what arrives after the request:
     missing   25%, 50% or 100% of the requested photos never arrive
     damaged   every requested photo is blurred, dark, compressed or noisy (R005)
-    swapped   every requested photo comes from a report of another class
+    wrong     25%, 50% or 100% of the requested photos come from a report of another class
 A photo that arrives can be checked before it is used (design note D10):
     checks           not used if it fails the quality check or the match check
     discard flagged  not used if the conflict flag marks it (shown for comparison)
@@ -33,10 +33,12 @@ from askphoto.models import feature_matrix, load_features, train_classifier
 from askphoto.paths import RESULTS_DIR, corrupted_features_file
 from askphoto.policies import MAIN_BUDGET, ask_mask, combine, learned_scores, train_system
 from askphoto.robustness import (check_limits, check_photos, conflict_score, drop_photos, swap_photos,
+                                 wrong_photo_rows,
                                  text_photo_match)
 
 SEEDS = 20
 MISSING_SHARES = (0.25, 0.5, 1.0)
+WRONG_SHARES = (0.25, 0.5, 1.0)
 
 
 def macro_f1(y_true, y_pred) -> float:
@@ -82,7 +84,7 @@ def main() -> None:
         return system["both"].predict_proba(np.hstack([text_X, images])), checks["use"], checks["flagged"]
 
     asked = {
-        "learned 30%": ask_mask(learned_scores(system["policy"], text_X, text_probs), MAIN_BUDGET),
+        "learned 30%": ask_mask(learned_scores(system["policy"], text_probs), MAIN_BUDGET),
         "always": np.ones(len(evaluated), dtype=bool),
     }
     rows = []
@@ -102,8 +104,6 @@ def main() -> None:
 
     clean = photo(image_X, clean_sharpness)
     add("clean", "clean", "never", "none", [(np.zeros(len(evaluated), dtype=bool), clean[0])])
-    swaps = [swap_photos(y, np.random.default_rng(seed)) for seed in range(SEEDS)]
-    swapped = [photo(image_X[rows_], clean_sharpness[rows_]) for rows_ in swaps]
     for policy, ask in asked.items():
         add_guards("clean", "clean", ask, policy, [clean])
 
@@ -116,8 +116,12 @@ def main() -> None:
             add_guards("damaged", version, ask, policy,
                        [photo(corrupted["image"][v], corrupted["sharpness"][v])])
 
-        # Swapped: the photo comes from a report of another class; the text label stays the truth.
-        add_guards("swapped", "swapped", ask, policy, swapped)
+        # Wrong: a share of the requested photos comes from a report of another class (D14);
+        # the text label stays the truth.
+        for share in WRONG_SHARES:
+            rows_per_seed = [wrong_photo_rows(ask, y, share, np.random.default_rng(seed)) for seed in range(SEEDS)]
+            add_guards("wrong photo", f"{share:.0%} wrong", ask, policy,
+                       [photo(image_X[rows], clean_sharpness[rows]) for rows in rows_per_seed])
 
     table = pd.DataFrame(rows).round({"macro_f1": 4, "photo_used": 3})
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -126,7 +130,7 @@ def main() -> None:
     # Conflict flag: agreeing pairs (0) against natural conflicts or swapped photos (1).
     conflict_text = feature_matrix(conflicts, features, "text")
     conflict_image = feature_matrix(conflicts, features, "image")
-    one_swap = swaps[0]
+    one_swap = swap_photos(y, np.random.default_rng(0))
 
     def pair_features(text, image):
         return np.hstack([text, image, text * image])

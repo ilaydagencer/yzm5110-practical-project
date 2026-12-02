@@ -31,6 +31,20 @@ def swap_photos(labels, rng) -> np.ndarray:
     return np.array([rng.choice(np.flatnonzero(labels != label)) for label in labels])
 
 
+def wrong_photo_rows(asked, labels, share: float, rng) -> np.ndarray:
+    """The photo row of every report when the given share of the requested photos is wrong.
+
+    A wrong photo comes from a report of another class (swap_photos); every other report keeps
+    its own photo. With share 1, every requested photo is wrong.
+    """
+    swapped = swap_photos(labels, rng)
+    rows = np.arange(len(swapped))
+    requested = np.flatnonzero(np.asarray(asked, dtype=bool))
+    wrong = rng.choice(requested, size=round(share * len(requested)), replace=False)
+    rows[wrong] = swapped[wrong]
+    return rows
+
+
 def text_photo_match(text_X, image_X) -> np.ndarray:
     """CLIP cosine between each text and its photo: low when the photo is about something else."""
     return (np.asarray(text_X) * np.asarray(image_X)).sum(axis=1)

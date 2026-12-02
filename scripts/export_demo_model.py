@@ -40,7 +40,7 @@ def main() -> None:
     clean_sharpness = corrupted["sharpness"][0]
 
     # The lowest policy score that is still asked when 30% of the dev reports are asked.
-    scores = learned_scores(system["policy"], text_X, text_probs)
+    scores = learned_scores(system["policy"], text_probs)
     ask_threshold = float(np.sort(scores)[::-1][round(MAIN_BUDGET * len(scores)) - 1])
 
     bundle = {

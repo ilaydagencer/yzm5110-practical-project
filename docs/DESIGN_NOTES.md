@@ -130,3 +130,59 @@ worse: a brightness check, a check of how unusual the CLIP embedding is, and a c
   was made, so an operator can see why a photo was asked for.
 
 **Why.** The demo has to be easy to run for the course without sharing the data.
+
+## D12 — Regularisation chosen on train (2026-12-02)
+
+Every classifier first used the default setting C = 1. A check before the test run showed that
+this let the models overfit the 512 or 1,024 numbers of each pair.
+
+- **How it is chosen:** 5-fold cross-validation on the train split, with the pairs of one tweet
+  in one fold, over C from 0.0003 to 1 (`scripts/choose_regularisation.py`). Dev and test are not
+  used.
+- **Chosen:** text C = 0.01, image C = 0.003, text + image C = 0.03. The cross-validated macro-F1
+  on train rises from 0.697 to 0.737 (text), 0.736 to 0.786 (image) and 0.838 to 0.860
+  (text + image) (`results/regularisation_cv.csv`).
+- **Fusion (D7) is kept:** with these settings, putting the two embeddings side by side still beats
+  averaging the two single-modality models in train cross-validation (0.860 against 0.848). On
+  dev, averaging is 0.003 higher, which is within noise.
+
+**Why.** A fair comparison needs well-tuned baselines, and a better text + image model is what a
+requested photo is for.
+
+## D13 — Inputs of the learned policy (2026-12-02)
+
+In D8 the policy saw the 512-number text embedding and the text-only probabilities. A nested
+cross-validation on train showed that this policy is worse than the simple text-uncertainty rule:
+it overfits the embedding (`scripts/compare_policy_designs.py`, `results/policy_designs.csv`).
+
+- **New inputs:** seven numbers from the text-only model: its five class probabilities, their
+  entropy, and the gap between the two most likely classes (`policy_features`). The target is
+  unchanged: will the photo turn a wrong text-only decision into a right one?
+- **Choice:** on train, three designs on these seven numbers (logistic regression, the same with
+  the predicted class added, and gradient boosting) are within 0.002 of each other in area under
+  the curve, and all beat text uncertainty (0.843–0.845 against 0.838). We keep the simplest,
+  logistic regression. Dev agrees (0.830 against 0.824).
+
+**Why.** The value of a photo depends on how unsure the text model is and between which teams it
+hesitates. Seven numbers capture this and are easy to explain; the full embedding added noise.
+
+## D14 — Wrong photos: the checks stay, the test gets more realistic (2026-12-02)
+
+A wrong photo, one that belongs to another report, passes the checks of D10 about a third of the
+time. A learned wrong-photo detector was tried: a logistic regression trained on train with
+genuine photos against photos swapped in from a report of another class, on four signals (the
+text–photo match, the conflict score and the confidence of each model).
+
+- **It separates wrong photos better:** AUROC on dev 0.979, against 0.956 for the match alone.
+- **But it also rejects useful photos.** A photo that corrects the text usually disagrees with it,
+  so the conflict signal pushes these photos out too. With 5% of the genuine requested photos
+  rejected, normal reports score 0.826, against 0.837 with the current checks. Without the
+  conflict signal, the detector is no better than the match check.
+- **Decision:** keep the checks of D10.
+- **More realistic test:** in the robustness tests, 25%, 50% or 100% of the requested photos are
+  wrong; before, only 100%. On dev, with the checks, the system stays above Never up to 50% wrong
+  photos (0.754 against 0.712) and falls below it only when every requested photo is wrong (0.672).
+
+**Why.** Stopping more wrong photos always costs useful photos, and under realistic shares of
+wrong photos the current balance is better. In practice the reporter would be asked for a new
+photo, and the time and place stored in a photo could be checked; this is left for future work.
