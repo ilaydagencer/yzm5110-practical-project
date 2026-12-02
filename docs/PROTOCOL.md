@@ -56,3 +56,18 @@ Each criterion is reported as met or not met. Criteria that are not met are repo
 The test run also reports the checks of design note D10 (quality check, match check and the
 conflict flag as a warning) in every robustness test. Their limits are taken from the clean dev
 pairs and are not changed on test. These are extra results; the criteria above do not change.
+
+## How the test run is done (added on 2 December 2026, before the test run)
+
+The test split is used only by the scripts that produced the dev results, with `--split test`,
+in this order:
+
+1. `scripts/extract_corrupted_features.py --split test`: the damaged test photos.
+2. `scripts/evaluate_policies.py --split test`: the curve of every policy.
+3. `scripts/evaluate_robustness.py --split test`: the robustness tests, with the limits from dev.
+4. `scripts/evaluate_criteria.py --split test`: the 95% intervals and the five criteria.
+
+Every policy is scored on the same 1,000 resamples, so the differences between policies are
+paired. For criterion 5, the agreeing pairs and the conflict pairs are resampled separately.
+Criterion 4 uses the mean over 20 seeds and has no interval. Step 4 was first run on dev, where it
+reproduced the dev results exactly.
