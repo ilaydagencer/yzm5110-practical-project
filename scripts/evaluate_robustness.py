@@ -1,7 +1,8 @@
 """Test the system when a requested photo is missing, damaged or wrong (docs/PROTOCOL.md).
 
-The learned policy asks for the photo of 30% of the dev reports, and Always asks
-for every photo. Each test changes what arrives after the request:
+The learned policy asks for the photo of 30% of the reports, and Always asks
+for every photo. The reports come from the dev split, or from the test split in
+the single test run. Each test changes what arrives after the request:
     missing   25%, 50% or 100% of the requested photos never arrive
     damaged   every requested photo is blurred, dark, compressed or noisy (R005)
     swapped   every requested photo comes from a report of another class
@@ -11,12 +12,17 @@ A photo that arrives can be checked before it is used (design note D10):
 The conflict flag is also scored on the natural conflict pairs, whose text and
 image labels disagree.
 
-Writes results/robustness_dev.csv and results/conflict_flag_dev.csv.
-Needs data/features/clip_vit_b32_corrupted_dev.npz (scripts/extract_corrupted_features.py).
+The limits of the checks always come from the clean dev pairs (docs/PROTOCOL.md).
+
+Writes results/robustness_<split>.csv and results/conflict_flag_<split>.csv.
+Needs the damaged-photo embeddings of dev and of the split (scripts/extract_corrupted_features.py).
 
 Usage, from the repository folder with the project venv:
-    python scripts/evaluate_robustness.py
+    python scripts/evaluate_robustness.py                 dev
+    python scripts/evaluate_robustness.py --split test    the single test run
 """
+
+import argparse
 
 import numpy as np
 import pandas as pd
@@ -37,24 +43,38 @@ def macro_f1(y_true, y_pred) -> float:
     return f1_score(y_true, y_pred, average="macro")
 
 
+def agreeing_pairs(pairs, split):
+    return pairs[(pairs["split"] == split) & pairs["agree"]].sort_values("image_id").reset_index(drop=True)
+
+
+def load_corrupted(split, pairs):
+    corrupted = np.load(corrupted_features_file(split))
+    assert list(corrupted["image_id"]) == list(pairs["image_id"]), "run extract_corrupted_features.py again"
+    return corrupted
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--split", choices=["dev", "test"], default="dev")
+    args = parser.parse_args()
+
     features = load_features()
     pairs = load_pairs("humanitarian")
     train = pairs[(pairs["split"] == "train") & pairs["agree"]]
-    dev = pairs[(pairs["split"] == "dev") & pairs["agree"]].sort_values("image_id").reset_index(drop=True)
-    conflicts = pairs[(pairs["split"] == "dev") & ~pairs["agree"]]
-
+    dev, evaluated = agreeing_pairs(pairs, "dev"), agreeing_pairs(pairs, args.split)
+    conflicts = pairs[(pairs["split"] == args.split) & ~pairs["agree"]]
     system = train_system(train, features)
-    classes, y = system["classes"], dev["text_label"].to_numpy()
-    text_X, image_X = feature_matrix(dev, features, "text"), feature_matrix(dev, features, "image")
-    text_probs, image_probs = system["text"].predict_proba(text_X), system["image"].predict_proba(image_X)
 
-    corrupted = np.load(corrupted_features_file("dev"))
-    assert list(corrupted["image_id"]) == list(dev["image_id"]), "run extract_corrupted_features.py again"
+    # The limits of the checks always come from the clean dev pairs.
+    dev_text, dev_image = feature_matrix(dev, features, "text"), feature_matrix(dev, features, "image")
+    limits = check_limits(dev_text, dev_image, system["text"].predict_proba(dev_text),
+                          system["image"].predict_proba(dev_image), load_corrupted("dev", dev)["sharpness"][0])
+
+    classes, y = system["classes"], evaluated["text_label"].to_numpy()
+    text_X, image_X = feature_matrix(evaluated, features, "text"), feature_matrix(evaluated, features, "image")
+    text_probs = system["text"].predict_proba(text_X)
+    corrupted = load_corrupted(args.split, evaluated)
     clean_sharpness = corrupted["sharpness"][0]
-
-    # The limits of the checks come from the clean dev pairs.
-    limits = check_limits(text_X, image_X, text_probs, image_probs, clean_sharpness)
 
     def photo(images, sharpness):
         """Text + image probabilities, and which photos pass the checks or are flagged."""
@@ -63,7 +83,7 @@ def main() -> None:
 
     asked = {
         "learned 30%": ask_mask(learned_scores(system["policy"], text_X, text_probs), MAIN_BUDGET),
-        "always": np.ones(len(dev), dtype=bool),
+        "always": np.ones(len(evaluated), dtype=bool),
     }
     rows = []
 
@@ -81,7 +101,7 @@ def main() -> None:
         add(test, condition, policy, "discard flagged", [(ask & ~flagged, probs) for probs, _, flagged in photos])
 
     clean = photo(image_X, clean_sharpness)
-    add("clean", "clean", "never", "none", [(np.zeros(len(dev), dtype=bool), clean[0])])
+    add("clean", "clean", "never", "none", [(np.zeros(len(evaluated), dtype=bool), clean[0])])
     swaps = [swap_photos(y, np.random.default_rng(seed)) for seed in range(SEEDS)]
     swapped = [photo(image_X[rows_], clean_sharpness[rows_]) for rows_ in swaps]
     for policy, ask in asked.items():
@@ -101,9 +121,9 @@ def main() -> None:
 
     table = pd.DataFrame(rows).round({"macro_f1": 4, "photo_used": 3})
     RESULTS_DIR.mkdir(exist_ok=True)
-    table.to_csv(RESULTS_DIR / "robustness_dev.csv", index=False, lineterminator="\n")
+    table.to_csv(RESULTS_DIR / f"robustness_{args.split}.csv", index=False, lineterminator="\n")
 
-    # Conflict flag: agreeing dev pairs (0) against natural conflicts or swapped photos (1).
+    # Conflict flag: agreeing pairs (0) against natural conflicts or swapped photos (1).
     conflict_text = feature_matrix(conflicts, features, "text")
     conflict_image = feature_matrix(conflicts, features, "image")
     one_swap = swaps[0]
@@ -131,7 +151,7 @@ def main() -> None:
 
     flags = pd.DataFrame([{"flag": name, "auroc_natural": auroc(agree, natural), "auroc_swapped": auroc(agree, swap)}
                           for name, (agree, natural, swap) in candidates.items()]).round(3)
-    flags.to_csv(RESULTS_DIR / "conflict_flag_dev.csv", index=False, lineterminator="\n")
+    flags.to_csv(RESULTS_DIR / f"conflict_flag_{args.split}.csv", index=False, lineterminator="\n")
 
     never = table.query("policy == 'never'")["macro_f1"].item()
     print(f"Never ask: macro-F1 {never:.4f}\n")
@@ -139,7 +159,7 @@ def main() -> None:
         index=["test", "condition"], columns=["policy", "guard"], values="macro_f1", sort=False).to_string())
     missing = table.query("test == 'missing'")["macro_f1"]
     print(f"\nCriterion 4 (missing photos never more than 0.01 below Never): lowest {missing.min():.4f}, "
-          f"{'met' if missing.min() >= never - 0.01 else 'not met'} on dev")
+          f"{'met' if missing.min() >= never - 0.01 else 'not met'} on {args.split}")
     natural_flagged = np.mean(candidates["model disagreement (used)"][1] > limits["conflict"])
     print(f"Limits: sharpness {limits['quality'][0]:.1f} to {limits['quality'][1]:.1f}, "
           f"match {limits['match']:.3f}, conflict {limits['conflict']:.3f} (marks {natural_flagged:.0%} of the natural conflicts)\n")
