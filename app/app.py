@@ -1,10 +1,23 @@
 """Web demo: read a disaster report, ask for a photo only when it helps, then check the photo.
 
-Usage, from the repository folder with the project venv:
-    python app/app.py
-Then open http://127.0.0.1:7860 in a browser. The first start downloads CLIP (about 600 MB).
+Usage, from the repository folder with the project venv (PowerShell or cmd):
+    .venv\Scripts\python.exe app\app.py
+Loading takes about 30 seconds; then the page opens in the browser at http://127.0.0.1:7860.
+The first start also downloads CLIP (about 600 MB). Press Ctrl+C in the terminal to stop it.
 This is a research demo. It must not be used for real emergencies.
 """
+
+# Printed before the slow imports, so the terminal does not look stuck while the models load.
+print("AskPhoto demo: starting. Loading the models takes about 30 seconds "
+      "(the first start also downloads CLIP, about 600 MB).", flush=True)
+
+import warnings
+
+# Known, harmless warnings from the libraries; hidden so that the terminal stays readable.
+warnings.filterwarnings("ignore", message=".*clean_up_tokenization_spaces")
+warnings.filterwarnings("ignore", message=".*not compiled with flash attention")
+warnings.filterwarnings("ignore", message=r"The '\w+' parameter in the Blocks constructor will be removed")
+warnings.filterwarnings("ignore", message="Setting 'api_name=False' in event listeners will be removed")
 
 import html
 from functools import partial
@@ -33,6 +46,7 @@ def warm_up() -> None:
 
 
 warm_up()
+print(f"AskPhoto demo: models loaded on the {'GPU' if DEVICE == 'cuda' else 'CPU'}.", flush=True)
 
 TEAMS = {
     "affected_individuals": "Affected people: injured, dead, missing or found",
@@ -438,4 +452,6 @@ with gr.Blocks(title="AskPhoto: ask for a photo only when it helps", theme=THEME
 
 
 if __name__ == "__main__":
-    demo.launch(allowed_paths=[str(SAMPLE_PHOTO_DIR)])
+    print("AskPhoto demo: ready. The page opens in your browser; its address is shown below. "
+          "Press Ctrl+C here to stop the demo.", flush=True)
+    demo.launch(inbrowser=True, allowed_paths=[str(SAMPLE_PHOTO_DIR)])

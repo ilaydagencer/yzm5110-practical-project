@@ -75,7 +75,9 @@ CC BY-NC-SA 4.0. The first start downloads CLIP (about 600 MB); a GPU is used if
 .\.venv\Scripts\python.exe app\app.py
 ```
 
-Then open <http://127.0.0.1:7860> in a browser.
+The command works in PowerShell and in cmd. The terminal shows the progress; after about 30
+seconds the page opens in the browser at <http://127.0.0.1:7860>. Press Ctrl+C in the terminal to
+stop the demo.
 
 1. Write a report, or click an example, and press **Read the report**. The page shows whether a
    photo is needed, which team should handle the report, and how the decision was made.
