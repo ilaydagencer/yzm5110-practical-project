@@ -16,12 +16,15 @@ from the official copy into the git-ignored `data/` folder.
 
 Features, predictions and trained model weights computed from CrisisMMD are derived from it.
 When they are shared, they are shared under CC BY-NC-SA 4.0, with attribution, for
-non-commercial use only. Aggregate result tables contain no tweet text and no images.
+non-commercial use only. Aggregate result tables contain no tweet text and no images. The demo
+model file `models/askphoto_demo.joblib` is one of these derived files.
 
 ## Demo examples
 
 The example report texts in the demo are written by the author and are not taken from Twitter.
-Each example photo comes from a public-domain source, which is listed next to the examples.
+The repository contains no example photos. If a git-ignored `data/demo_photos/` folder exists,
+the demo shows its photos as samples; on the author's laptop these come from CrisisMMD and are
+not shared.
 
 ## Pretrained model
 

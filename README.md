@@ -65,6 +65,26 @@ folder and check it against [checksums/crisismmd_v2.json](checksums/crisismmd_v2
 The download is pinned to one revision of the official Hugging Face copy. If any file is missing
 or different, the check fails.
 
+## Demo
+
+The demo runs without the dataset. The trained models and the limits of the photo checks are in
+`models/askphoto_demo.joblib` (149 KB), which is derived from CrisisMMD and follows
+CC BY-NC-SA 4.0. The first start downloads CLIP (about 600 MB); a GPU is used if there is one.
+
+```powershell
+.\.venv\Scripts\python.exe app\app.py
+```
+
+Then open <http://127.0.0.1:7860> in a browser.
+
+1. Write a report, or click an example, and press **Read the report**. The page shows whether a
+   photo is needed, which team should handle the report, and how the decision was made.
+2. Optionally, add a photo and press **Check the photo**. The photo is used only if it is sharp
+   enough and fits the text; a conflict between the text and the photo is shown as a warning.
+
+`scripts\export_demo_model.py` rebuilds the model file from the data. This is a research demo and
+must not be used in a real emergency.
+
 ## Relation to the research project
 
 This project is separate from my YZM5110 research project

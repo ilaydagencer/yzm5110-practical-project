@@ -114,3 +114,19 @@ demo, the reporter is asked again.
 
 **Why.** Each check is simple and can be explained to an operator. In R006, other options were
 worse: a brightness check, a check of how unusual the CLIP embedding is, and a confidence check.
+
+## D11 — The demo (2026-12-02)
+
+- **One small model file in Git.** `scripts/export_demo_model.py` saves the classifiers, the
+  learned policy, the ask threshold and the check limits in one 149 KB file, so the demo runs
+  without the 1.9 GB dataset. The file is derived from CrisisMMD (CC BY-NC-SA 4.0) and gives the
+  same dev results as R007.
+- **Ask threshold.** The lowest policy score that is still asked when 30% of the dev reports are
+  asked (0.563).
+- **No dataset photos in Git.** Tweet photos belong to their authors. The demo shows sample photos
+  only if `data/demo_photos/` exists on the computer.
+- **A photo is optional.** Without a photo, the team comes from the text.
+- **The decision is explained.** The page shows the photo decision, the team, and how the decision
+  was made, so an operator can see why a photo was asked for.
+
+**Why.** The demo has to be easy to run for the course without sharing the data.
