@@ -1,4 +1,5 @@
-"""Macro-F1 and bootstrap intervals for the final evaluation (docs/PROTOCOL.md)."""
+"""Macro-F1, bootstrap intervals and the stage of every error, for the final evaluation
+(docs/PROTOCOL.md)."""
 
 import numpy as np
 
@@ -27,3 +28,37 @@ def interval(values, level: float = 0.95) -> tuple[float, float]:
     """Percentile interval of bootstrap values, for example the middle 95%."""
     low, high = np.quantile(values, [(1 - level) / 2, (1 + level) / 2])
     return float(low), float(high)
+
+
+# Where a decision comes from. The four wrong outcomes are the stages where an error can arise.
+OUTCOMES = (
+    "right: text only",
+    "right: photo confirmed the text",
+    "right: photo fixed the text",
+    "wrong: beyond the photo",              # the text-only and the text + image model are both wrong
+    "wrong: photo not asked",               # asking would have fixed the decision
+    "wrong: photo rejected by the checks",  # the rejected photo would have fixed the decision
+    "wrong: photo made it worse",           # the photo turned a right text decision into a wrong one
+)
+
+
+def outcomes(text_right, both_right, asked, used) -> np.ndarray:
+    """The outcome of every pair (one of OUTCOMES).
+
+    text_right and both_right say whether the text-only and the text + image model
+    are right; asked says whether the photo was asked for, and used whether it was
+    used (asked and passed the checks).
+    """
+    text_right, both_right = np.asarray(text_right, dtype=bool), np.asarray(both_right, dtype=bool)
+    asked, used = np.asarray(asked, dtype=bool), np.asarray(used, dtype=bool)
+    if (used & ~asked).any():
+        raise ValueError("A photo can only be used if it was asked for.")
+    result = np.empty(len(text_right), dtype=object)
+    result[~used & text_right] = OUTCOMES[0]
+    result[used & text_right & both_right] = OUTCOMES[1]
+    result[used & ~text_right & both_right] = OUTCOMES[2]
+    result[~text_right & ~both_right] = OUTCOMES[3]
+    result[~asked & ~text_right & both_right] = OUTCOMES[4]
+    result[asked & ~used & ~text_right & both_right] = OUTCOMES[5]
+    result[used & text_right & ~both_right] = OUTCOMES[6]
+    return result
