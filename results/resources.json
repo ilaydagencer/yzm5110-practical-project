@@ -1,0 +1,76 @@
+{
+  "measured": {
+    "date": "2026-12-13",
+    "inputs": "agreeing dev reports (1014)",
+    "timed reports per device": 300,
+    "share of the timed reports asked for a photo": 0.3,
+    "system": "askphoto_demo.joblib"
+  },
+  "hardware and software": {
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "cpu": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "cpu threads used by PyTorch": 4,
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.5",
+    "torch": "2.3.1+cu121",
+    "transformers": "4.44.2"
+  },
+  "tokens": {
+    "text tokens per report": {
+      "mean": 19.7,
+      "p50": 18,
+      "p95": 33,
+      "max": 62,
+      "share cut at 77": 0.0
+    },
+    "tokens per photo": 50,
+    "per 1000 reports": {
+      "never": {
+        "text tokens": 19728,
+        "photo tokens": 0,
+        "photos": 0
+      },
+      "learned": {
+        "text tokens": 19728,
+        "photo tokens": 14990,
+        "photos": 300
+      },
+      "always": {
+        "text tokens": 19728,
+        "photo tokens": 50000,
+        "photos": 1000
+      }
+    }
+  },
+  "photo data": {
+    "photo file size (KB)": {
+      "mean": 98.1,
+      "p50": 82.7,
+      "p95": 211.5
+    },
+    "MB sent per 1000 reports": {
+      "never": 0.0,
+      "learned": 26.6,
+      "always": 95.8
+    }
+  },
+  "photo requests": {
+    "share of reports asked (learned)": 0.2998,
+    "share of requested photos that fail the checks": 0.0724,
+    "reporters asked again per 1000 reports": 22
+  },
+  "memory and size": {
+    "peak RAM of a CPU-only run (MB)": 1051,
+    "peak GPU memory (MB)": 588,
+    "peak RAM with the GPU too (MB)": 1701,
+    "CLIP parameters (millions)": 151.3,
+    "CLIP weights, 32-bit (MB)": 577,
+    "demo model file (KB)": 133
+  },
+  "one-off costs": {
+    "CLIP embeddings of all pairs (s)": 833.9,
+    "pairs embedded": 18081,
+    "embedding device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "training the whole system on the CPU (s)": 9.1
+  }
+}
