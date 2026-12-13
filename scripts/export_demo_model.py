@@ -6,7 +6,8 @@ checks (design note D10) come from the clean dev pairs. The file is small and is
 kept in Git, so the demo runs without the dataset. It is derived from CrisisMMD
 and follows CC BY-NC-SA 4.0.
 
-As a check, the saved system is run again on dev; its macro-F1 must match R007.
+As a check, the saved system is run again on dev; its macro-F1 must match the
+robustness results (R014).
 
 Needs data/features/clip_vit_b32.npz and clip_vit_b32_corrupted_dev.npz.
 
@@ -55,7 +56,7 @@ def main() -> None:
     }
     save_demo_model(bundle)
 
-    # Check: the saved system gives the same dev results as R007.
+    # Check: the saved system gives the same dev results as the robustness run (R014).
     saved = load_demo_model()
     text = assess_text(saved, text_X)
     photo = assess_photo(saved, text_X, text["text_probs"], image_X, clean_sharpness)

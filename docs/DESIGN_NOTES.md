@@ -186,3 +186,22 @@ text–photo match, the conflict score and the confidence of each model).
 **Why.** Stopping more wrong photos always costs useful photos, and under realistic shares of
 wrong photos the current balance is better. In practice the reporter would be asked for a new
 photo, and the time and place stored in a photo could be checked; this is left for future work.
+
+## D15 — The evaluation package (2026-12-13)
+
+The lecturer asked every practical-project report to contain six items. Where each one is:
+
+1. **Claim and scope**, with what was not tested: `docs/PROTOCOL.md`.
+2. **Cheap baselines and blind controls:** text only, image only and the text-uncertainty rule;
+   random asking and wrong (shuffled) photos. All run through the same scripts, and the scores
+   come from human labels.
+3. **Paired results with uncertainty:** every policy on the same 1,000 bootstrap resamples of the
+   test pairs, and 20 seeds for Random (`scripts/evaluate_criteria.py`).
+4. **Errors by stage:** every wrong decision is put in one of four stages
+   (`scripts/analyse_errors.py`).
+5. **Resources:** time per stage at P50 and P95 on the CPU and the GPU, tokens, photo data,
+   reporters asked again, memory and sizes (`scripts/measure_resources.py`).
+6. **One-command reproduction:** `scripts/reproduce.py`, with pinned data and CLIP revisions,
+   `requirements.lock.txt`, and every pair's predictions saved.
+
+**Why.** With these items, someone else can check the claim without trusting the author.

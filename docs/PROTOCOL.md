@@ -88,3 +88,47 @@ not change.
 The criteria do not change. The test run also reports two extra results: the learned policy with
 its threshold fixed on dev, as in the demo, with the share of reports it actually asks for; and
 the F1 of every class.
+
+## Claim, scope and extra outputs (added on 13 December 2026, before the test run)
+
+**Claim.** On the CrisisMMD humanitarian test pairs whose text and image labels agree, the
+learned policy, which reads only the text and asks for the photo of 30% of the reports, beats
+asking at random (the 95% interval of the paired difference is above 0) and keeps at least half
+of the macro-F1 gain of asking for every photo (criteria 1 and 2). The claim is false if either
+part fails.
+
+**Baselines and controls.** Never is the text-only model and Always the text + image model. Text
+uncertainty is a strong rule that needs no training. Random asking does not look at the report,
+and in the wrong-photo test the photo comes from a report of another class (a shuffled control).
+All of them run through the same scripts on the same pairs, and every score comes from the human
+labels of CrisisMMD; no model judges another.
+
+**Scope.** English tweets with one photo, from seven disasters of 2017 (CrisisMMD v2.0); five
+humanitarian classes; frozen CLIP ViT-B/32 embeddings and logistic regression; one laptop with an
+NVIDIA RTX 3050 Ti Laptop GPU.
+
+**Not tested:**
+- how real reporters respond when they are asked: whether and how fast they send a photo, and
+  which one (missing and wrong photos are simulated);
+- other languages, other kinds of disaster, later years and other data sets;
+- real camera faults (only synthetic blur, darkness, JPEG compression and noise), and edited or
+  generated photos;
+- how operators act on the conflict warning;
+- speed, battery and network use on phones;
+- video, audio, location and time stamps;
+- fine-tuning CLIP or other encoders;
+- the informative task, beyond the baselines.
+
+**Extra outputs.** The criteria do not change. The test run also:
+- saves every pair's predictions (`results/predictions_test.csv`);
+- puts every wrong decision of each policy at 30% in the stage where it arises: both models are
+  wrong, the photo was not asked for, the checks rejected a photo that would have helped, or the
+  photo made a right text decision wrong (`results/error_stages_test.csv`).
+
+This adds a fifth step to the test run, `scripts/analyse_errors.py --split test`. One command
+runs all five steps: `python scripts/reproduce.py --split test`.
+
+Resource use does not depend on the labels, so it is measured on dev inputs with the demo system
+(`scripts/measure_resources.py`): the time of each stage at the median (P50) and the 95th
+percentile (P95) on the CPU and the GPU, CLIP tokens of the texts and the photos, photo data,
+reporters asked again after a failed check, memory and model sizes.
