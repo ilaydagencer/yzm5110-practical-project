@@ -1,9 +1,9 @@
 task,model,train_pairs,dev_pairs,dev_macro_f1,dev_accuracy
-humanitarian,text-only,6234,1014,0.6608,0.7682
-humanitarian,image-only,6234,1014,0.7101,0.7959
-humanitarian,text+image (concat),6234,1014,0.8033,0.857
-humanitarian,text+image (late fusion),6234,1014,0.7573,0.8225
-informative,text-only,9636,1573,0.837,0.8538
-informative,image-only,9636,1573,0.8783,0.8913
-informative,text+image (concat),9636,1573,0.8803,0.8932
-informative,text+image (late fusion),9636,1573,0.9086,0.9186
+humanitarian,text-only,6234,1014,0.7115,0.8047
+humanitarian,image-only,6234,1014,0.7803,0.8343
+humanitarian,text+image (concat),6234,1014,0.8446,0.8748
+humanitarian,text+image (late fusion),6234,1014,0.8478,0.8787
+informative,text-only,9636,1573,0.8457,0.8608
+informative,image-only,9636,1573,0.8829,0.8951
+informative,text+image (concat),9636,1573,0.9005,0.911
+informative,text+image (late fusion),9636,1573,0.9142,0.9237

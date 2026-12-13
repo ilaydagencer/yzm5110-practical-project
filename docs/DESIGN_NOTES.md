@@ -118,11 +118,11 @@ worse: a brightness check, a check of how unusual the CLIP embedding is, and a c
 ## D11 — The demo (2026-12-02)
 
 - **One small model file in Git.** `scripts/export_demo_model.py` saves the classifiers, the
-  learned policy, the ask threshold and the check limits in one 149 KB file, so the demo runs
-  without the 1.9 GB dataset. The file is derived from CrisisMMD (CC BY-NC-SA 4.0) and gives the
-  same dev results as R007.
+  learned policy, the ask threshold and the check limits in one small file (133 KB), so the demo
+  runs without the 1.9 GB dataset. The file is derived from CrisisMMD (CC BY-NC-SA 4.0) and gives
+  the same dev results as the robustness run (R014; R007 before D12–D13).
 - **Ask threshold.** The lowest policy score that is still asked when 30% of the dev reports are
-  asked (0.563).
+  asked (0.476; 0.563 before D12–D13).
 - **No dataset photos in Git.** Tweet photos belong to their authors. The demo shows sample photos
   only if `data/demo_photos/` exists on the computer.
 - **A photo is optional.** Without a photo, the team comes from the text.

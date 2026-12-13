@@ -68,7 +68,7 @@ or different, the check fails.
 ## Demo
 
 The demo runs without the dataset. The trained models and the limits of the photo checks are in
-`models/askphoto_demo.joblib` (149 KB), which is derived from CrisisMMD and follows
+`models/askphoto_demo.joblib` (133 KB), which is derived from CrisisMMD and follows
 CC BY-NC-SA 4.0. The first start downloads CLIP (about 600 MB); a GPU is used if there is one.
 
 ```powershell
