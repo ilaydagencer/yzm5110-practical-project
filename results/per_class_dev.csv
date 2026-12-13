@@ -1,6 +1,6 @@
-class,pairs,never,text uncertainty 30%,learned 30%,always
-affected_individuals,16,0.4444,0.6842,0.7429,0.7429
-infrastructure_and_utility_damage,89,0.6907,0.8586,0.883,0.8865
-not_humanitarian,521,0.8645,0.8944,0.9015,0.8984
-other_relevant_information,239,0.7669,0.8292,0.8428,0.8447
-rescue_volunteering_or_donation_effort,149,0.7908,0.8497,0.8449,0.8505
+class,pairs,never,image only,text uncertainty 30%,learned 30%,always
+affected_individuals,16,0.4444,0.6,0.6842,0.7429,0.7429
+infrastructure_and_utility_damage,89,0.6907,0.8205,0.8586,0.883,0.8865
+not_humanitarian,521,0.8645,0.8645,0.8944,0.9015,0.8984
+other_relevant_information,239,0.7669,0.8216,0.8292,0.8428,0.8447
+rescue_volunteering_or_donation_effort,149,0.7908,0.7948,0.8497,0.8449,0.8505
