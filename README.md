@@ -65,6 +65,20 @@ folder and check it against [checksums/crisismmd_v2.json](checksums/crisismmd_v2
 The download is pinned to one revision of the official Hugging Face copy. If any file is missing
 or different, the check fails.
 
+## Reproduce the results
+
+One command runs every step on dev, from the data check to the demo model:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\reproduce.py
+```
+
+Once the data is on disk, this takes about 6 minutes on the author's laptop; the first run also
+computes the CLIP embeddings (about 20 more minutes). At the end it lists every result file that
+differs from the version in Git. The single test run is `scripts\reproduce.py --split test`
+([docs/PROTOCOL.md](docs/PROTOCOL.md)), and `results/predictions_<split>.csv` keeps every pair's
+predictions.
+
 ## Demo
 
 The demo runs without the dataset. The trained models and the limits of the photo checks are in
