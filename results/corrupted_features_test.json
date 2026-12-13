@@ -1,0 +1,72 @@
+{
+  "split": "test",
+  "pairs": 970,
+  "seconds": 122.7,
+  "versions": {
+    "none": {
+      "mean_cosine_to_original": 1.0,
+      "mean_brightness": 124.8,
+      "median_sharpness": 1772.7
+    },
+    "blur_1": {
+      "mean_cosine_to_original": 0.9139,
+      "mean_brightness": 124.4,
+      "median_sharpness": 114.4
+    },
+    "blur_2": {
+      "mean_cosine_to_original": 0.6736,
+      "mean_brightness": 124.8,
+      "median_sharpness": 4.2
+    },
+    "blur_3": {
+      "mean_cosine_to_original": 0.5246,
+      "mean_brightness": 124.8,
+      "median_sharpness": 2.0
+    },
+    "dark_1": {
+      "mean_cosine_to_original": 0.9482,
+      "mean_brightness": 62.1,
+      "median_sharpness": 444.5
+    },
+    "dark_2": {
+      "mean_cosine_to_original": 0.9116,
+      "mean_brightness": 37.0,
+      "median_sharpness": 161.3
+    },
+    "dark_3": {
+      "mean_cosine_to_original": 0.7962,
+      "mean_brightness": 12.0,
+      "median_sharpness": 19.2
+    },
+    "jpeg_1": {
+      "mean_cosine_to_original": 0.9085,
+      "mean_brightness": 124.7,
+      "median_sharpness": 1272.9
+    },
+    "jpeg_2": {
+      "mean_cosine_to_original": 0.8748,
+      "mean_brightness": 124.6,
+      "median_sharpness": 1129.6
+    },
+    "jpeg_3": {
+      "mean_cosine_to_original": 0.7378,
+      "mean_brightness": 124.7,
+      "median_sharpness": 987.1
+    },
+    "noise_1": {
+      "mean_cosine_to_original": 0.8952,
+      "mean_brightness": 124.4,
+      "median_sharpness": 5007.4
+    },
+    "noise_2": {
+      "mean_cosine_to_original": 0.7778,
+      "mean_brightness": 124.3,
+      "median_sharpness": 16546.2
+    },
+    "noise_3": {
+      "mean_cosine_to_original": 0.5821,
+      "mean_brightness": 125.0,
+      "median_sharpness": 47855.8
+    }
+  }
+}

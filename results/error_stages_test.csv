@@ -1,0 +1,9 @@
+outcome,never,random 30% (mean of 20 seeds),text uncertainty 30%,learned 30%,learned 30% with checks,always
+right: text only,772,541.0,619,624,632,0
+right: photo confirmed the text,0,219.7,128,126,118,733
+right: photo fixed the text,0,32.8,88,93,85,111
+wrong: beyond the photo,87,87.0,87,87,87,87
+wrong: photo not asked,111,78.2,23,18,18,0
+wrong: photo rejected by the checks,0,0.0,0,0,8,0
+wrong: photo made it worse,0,11.2,25,22,22,39
+all wrong,198,176.5,135,127,135,126

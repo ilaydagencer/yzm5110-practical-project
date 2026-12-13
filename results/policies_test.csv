@@ -1,0 +1,85 @@
+policy,budget,macro_f1
+text uncertainty,0.0,0.7133
+learned,0.0,0.7133
+oracle (hindsight),0.0,0.7133
+random,0.0,0.7133
+text uncertainty,0.05,0.7386
+learned,0.05,0.7488
+oracle (hindsight),0.05,0.7647
+random,0.05,0.7186
+text uncertainty,0.1,0.7631
+learned,0.1,0.7734
+oracle (hindsight),0.1,0.8374
+random,0.1,0.7241
+text uncertainty,0.15,0.7615
+learned,0.15,0.7929
+oracle (hindsight),0.15,0.8694
+random,0.15,0.7292
+text uncertainty,0.2,0.7807
+learned,0.2,0.8014
+oracle (hindsight),0.2,0.8683
+random,0.2,0.7331
+text uncertainty,0.25,0.793
+learned,0.25,0.8149
+oracle (hindsight),0.25,0.8671
+random,0.25,0.7376
+text uncertainty,0.3,0.8043
+learned,0.3,0.8204
+oracle (hindsight),0.3,0.8657
+random,0.3,0.7442
+text uncertainty,0.35,0.8137
+learned,0.35,0.8227
+oracle (hindsight),0.35,0.8627
+random,0.35,0.7511
+text uncertainty,0.4,0.8181
+learned,0.4,0.8292
+oracle (hindsight),0.4,0.8554
+random,0.4,0.7584
+text uncertainty,0.45,0.8243
+learned,0.45,0.8353
+oracle (hindsight),0.45,0.8563
+random,0.45,0.7634
+text uncertainty,0.5,0.8237
+learned,0.5,0.8335
+oracle (hindsight),0.5,0.8592
+random,0.5,0.7685
+text uncertainty,0.55,0.8256
+learned,0.55,0.8329
+oracle (hindsight),0.55,0.859
+random,0.55,0.776
+text uncertainty,0.6,0.83
+learned,0.6,0.8318
+oracle (hindsight),0.6,0.8543
+random,0.6,0.7788
+text uncertainty,0.65,0.83
+learned,0.65,0.8312
+oracle (hindsight),0.65,0.8525
+random,0.65,0.7823
+text uncertainty,0.7,0.8283
+learned,0.7,0.83
+oracle (hindsight),0.7,0.8512
+random,0.7,0.7858
+text uncertainty,0.75,0.8283
+learned,0.75,0.8288
+oracle (hindsight),0.75,0.8533
+random,0.75,0.7915
+text uncertainty,0.8,0.8283
+learned,0.8,0.8283
+oracle (hindsight),0.8,0.8482
+random,0.8,0.8007
+text uncertainty,0.85,0.8283
+learned,0.85,0.8283
+oracle (hindsight),0.85,0.8364
+random,0.85,0.8083
+text uncertainty,0.9,0.8283
+learned,0.9,0.8283
+oracle (hindsight),0.9,0.8323
+random,0.9,0.8145
+text uncertainty,0.95,0.8283
+learned,0.95,0.8283
+oracle (hindsight),0.95,0.8302
+random,0.95,0.8233
+text uncertainty,1.0,0.8283
+learned,1.0,0.8283
+oracle (hindsight),1.0,0.8283
+random,1.0,0.8283

@@ -1,0 +1,6 @@
+criterion,measure,value,ci_low,ci_high,target,result
+1,"learned minus random, macro-F1 at 30%",0.0763,0.04,0.113,interval above 0,met
+2,gain recovered by learned at 30%,0.9318,0.7117,1.1285,>= 0.5,met
+3,"learned minus text uncertainty, macro-F1 at 30%",0.0161,0.0023,0.0349,reported either way,reported
+4,lowest macro-F1 with missing photos minus Never,0.0,,,>= -0.01,met
+5,"conflict flag AUROC, natural conflicts",0.8015,0.7826,0.8187,>= 0.70,met

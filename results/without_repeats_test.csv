@@ -1,0 +1,11 @@
+measure,all_pairs,without_repeats,ci_low,ci_high
+pairs,970,899,,
+"macro-F1, never",0.7133,0.7145,0.6642,0.7572
+"macro-F1, image only",0.7832,0.7723,0.7181,0.8198
+"macro-F1, random 30%",0.7442,0.7435,0.6954,0.7824
+"macro-F1, text uncertainty 30%",0.8043,0.7976,0.7375,0.8401
+"macro-F1, learned 30%",0.8204,0.8133,0.7527,0.8527
+"macro-F1, always",0.8283,0.8192,0.7611,0.8604
+"learned minus random, macro-F1 at 30%",0.0763,0.0698,0.032,0.1063
+gain recovered by learned at 30%,0.9318,0.9436,0.6839,1.1929
+"learned minus text uncertainty, macro-F1 at 30%",0.0161,0.0157,0.0008,0.0336
