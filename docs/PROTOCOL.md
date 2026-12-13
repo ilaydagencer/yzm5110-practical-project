@@ -132,3 +132,18 @@ Resource use does not depend on the labels, so it is measured on dev inputs with
 (`scripts/measure_resources.py`): the time of each stage at the median (P50) and the 95th
 percentile (P95) on the CPU and the GPU, CLIP tokens of the texts and the photos, photo data,
 reporters asked again after a failed check, memory and model sizes.
+
+## Last additions before the test run (added on 13 December 2026)
+
+A last review of what the test run reports led to two extra results. The criteria do not change
+and are still judged on all test pairs.
+
+- **Unimodal baselines on test.** The main table also gives the image-only model and late fusion
+  (the mean of the text-only and image-only probabilities), on the same 1,000 resamples; the
+  per-class table also gives the image-only model.
+- **Pairs that repeat a train pair.** A check of the inputs only, without labels or scores, found
+  that no test tweet repeats a train tweet and only 1 of 970 test texts repeats a train text, but
+  70 test photos (7.2%) are a near copy of a train photo (CLIP cosine of at least 0.95; 8 are the
+  same file). The image model may have seen these photos, which could make a photo look more
+  useful than it is. The main results are therefore also given without the pairs whose text or
+  photo repeats a train pair (`results/without_repeats_test.csv`, design note D16).

@@ -6,13 +6,16 @@ resamples, so the differences between policies are paired. Random is averaged
 over 20 seeds. Criterion 4 is read from robustness_<split>.csv, so run
 evaluate_robustness.py with the same split first.
 
-Two extra results are added: the learned policy with its threshold fixed on dev,
-as in the demo (the share of reports it asks for is whatever that threshold
-gives), and the F1 of every class.
+Extra results: the unimodal baselines on the same resamples (image only, and
+late fusion of the text-only and image-only models); the learned policy with its
+threshold fixed on dev, as in the demo (the share of reports it asks for is
+whatever that threshold gives); the F1 of every class; and the main results
+without the pairs whose text or photo repeats a train pair (design note D16).
 
 Writes results/main_<split>.csv (macro-F1 at 10% to 50% with intervals),
-results/criteria_<split>.csv (each criterion, its value, interval and result) and
-results/per_class_<split>.csv (F1 of every class).
+results/criteria_<split>.csv (each criterion, its value, interval and result),
+results/per_class_<split>.csv (F1 of every class) and
+results/without_repeats_<split>.csv (the main results without repeated pairs).
 
 Usage, from the repository folder with the project venv:
     python scripts/evaluate_criteria.py                 dev, a dry run of the test run
@@ -27,7 +30,8 @@ from sklearn.metrics import f1_score, roc_auc_score
 
 from askphoto.data import load_pairs
 from askphoto.evaluation import bootstrap_rows, interval, macro_f1
-from askphoto.models import feature_matrix, load_features
+from askphoto.models import feature_matrix, late_fusion, load_features
+from askphoto.overlap import repeated_in_train
 from askphoto.paths import RESULTS_DIR
 from askphoto.policies import MAIN_BUDGET, combine, decide, learned_scores, train_system, uncertainty_scores
 from askphoto.robustness import conflict_score
@@ -58,9 +62,13 @@ def main() -> None:
     text_X = feature_matrix(evaluated, features, "text")
     text_probs = system["text"].predict_proba(text_X)
     both_probs = system["both"].predict_proba(feature_matrix(evaluated, features, "both"))
+    image_X = feature_matrix(evaluated, features, "image")
+    image_probs = system["image"].predict_proba(image_X)
     scores = {"text uncertainty": uncertainty_scores(text_probs),
               "learned": learned_scores(system["policy"], text_probs)}
-    predictions = {("never", 0.0): classes[text_probs.argmax(1)], ("always", 1.0): classes[both_probs.argmax(1)]}
+    predictions = {("never", 0.0): classes[text_probs.argmax(1)], ("always", 1.0): classes[both_probs.argmax(1)],
+                   ("image only", 1.0): classes[image_probs.argmax(1)],
+                   ("always, late fusion", 1.0): classes[late_fusion(text_probs, image_probs).argmax(1)]}
     for budget in BUDGETS:
         for name, policy_scores in scores.items():
             predictions[(name, budget)] = decide(policy_scores, text_probs, both_probs, classes, budget)[0]
@@ -98,7 +106,8 @@ def main() -> None:
     main_table = pd.DataFrame(main_rows).sort_values(["budget", "policy"]).round(4)
     main_table.to_csv(RESULTS_DIR / f"main_{args.split}.csv", index=False, lineterminator="\n")
 
-    shown = {"never": ("never", 0.0), "text uncertainty 30%": ("text uncertainty", MAIN_BUDGET),
+    shown = {"never": ("never", 0.0), "image only": ("image only", 1.0),
+             "text uncertainty 30%": ("text uncertainty", MAIN_BUDGET),
              "learned 30%": ("learned", MAIN_BUDGET), "always": ("always", 1.0)}
     per_class = pd.DataFrame({"class": classes, "pairs": [int((y == c).sum()) for c in classes],
                               **{name: f1_score(y, predictions[key], labels=classes, average=None)
@@ -148,6 +157,31 @@ def main() -> None:
     ]).round(4)
     criteria.to_csv(RESULTS_DIR / f"criteria_{args.split}.csv", index=False, lineterminator="\n")
 
+    # The main results without the pairs whose text or photo repeats a train pair (D16).
+    repeated = repeated_in_train(evaluated["text"], image_X, train["text"], feature_matrix(train, features, "image"))
+    kept = np.flatnonzero(~repeated)
+    kept_point = scores_on(kept)
+    kept_samples = [scores_on(kept[rows]) for rows in bootstrap_rows(len(kept), RESAMPLES, seed=3)]
+
+    def kept_row(measure, statistic) -> dict:
+        """The statistic on all pairs and without repeats, with the interval of the latter."""
+        return {"measure": measure, "all_pairs": statistic(point), "without_repeats": statistic(kept_point),
+                **dict(zip(["ci_low", "ci_high"], interval([statistic(sample) for sample in kept_samples])))}
+
+    shown_f1 = {**{name: key for name, key in shown.items() if name in ("never", "image only")},
+                "random 30%": ("random", MAIN_BUDGET),
+                **{name: key for name, key in shown.items() if name not in ("never", "image only")}}
+    without = pd.DataFrame(
+        [kept_row(f"macro-F1, {name}", lambda f, k=key: f[k]) for name, key in shown_f1.items()]
+        + [kept_row("learned minus random, macro-F1 at 30%", lambda f: f[("learned", MAIN_BUDGET)]
+                    - f[("random", MAIN_BUDGET)]),
+           kept_row("gain recovered by learned at 30%", gain),
+           kept_row("learned minus text uncertainty, macro-F1 at 30%",
+                    lambda f: f[("learned", MAIN_BUDGET)] - f[("text uncertainty", MAIN_BUDGET)])]).round(4)
+    pair_counts = pd.DataFrame([{"measure": "pairs", "all_pairs": len(evaluated), "without_repeats": len(kept)}])
+    without = pd.concat([pair_counts.astype(object), without.astype(object)], ignore_index=True)
+    without.to_csv(RESULTS_DIR / f"without_repeats_{args.split}.csv", index=False, lineterminator="\n")
+
     print(f"Split: {args.split}, {len(evaluated)} agreeing pairs, {len(conflicts)} natural conflicts, "
           f"{RESAMPLES} bootstrap resamples")
     print(f"With the dev threshold {threshold:.4f}, the learned policy asks {fixed_ask.mean():.1%} of the reports.\n")
@@ -156,6 +190,9 @@ def main() -> None:
     print(per_class.to_string(index=False))
     print()
     print(criteria.to_string(index=False))
+    print(f"\n{repeated.sum()} pairs ({repeated.mean():.1%}) repeat the text or photo of a train pair; "
+          "the main results without them:")
+    print(without.to_string(index=False))
 
 
 if __name__ == "__main__":

@@ -205,3 +205,22 @@ The lecturer asked every practical-project report to contain six items. Where ea
    `requirements.lock.txt`, and every pair's predictions saved.
 
 **Why.** With these items, someone else can check the claim without trusting the author.
+
+## D16 — Photos repeated between the splits (2026-12-13)
+
+The same photo is often shared again by other accounts, so a dev or test photo can be a resized or
+recompressed copy of a train photo. Only the inputs were checked, not the labels or the scores.
+
+- **Tweets and texts:** no dev or test tweet is also in train, and only one text in each split
+  repeats a train text (ignoring case and signs).
+- **Photos:** a photo counts as repeated if its CLIP cosine with a train photo is at least 0.95
+  (`askphoto.overlap`). This marks 9.0% of the dev and 7.2% of the test pairs; only 1.2% and 0.8%
+  are the same file. On the test split the share is 15.7% at 0.90 and 2.1% at 0.99. In five dev
+  pairs just above 0.95, two were the same photo and three were near-identical satellite images
+  of a hurricane; copies of the same photo also occur a little below 0.95, so no limit is perfect.
+- **What is reported:** the criteria are judged on all pairs, as planned, and the main results
+  are also given without the repeated pairs. On dev, the conclusions do not change: the learned
+  policy at 30% is 0.081 above random without them (0.091 with them) and keeps 97% of the gain.
+
+**Why.** If the image model has seen a near copy of a test photo, the photo can look more useful
+than it would be for a new report.

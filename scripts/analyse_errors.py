@@ -5,7 +5,8 @@ threshold of the demo come from the clean dev pairs (D10, D11).
 
 results/predictions_<split>.csv has one row for every pair of the split: the
 class probabilities of the three models, the two policy scores, whether the
-photo is asked for, the three checks, the final decision and its outcome. The
+photo is asked for, the three checks, the final decision and its outcome, and
+whether the text or photo repeats a train pair (design note D16). The
 natural conflict pairs are included for the conflict flag; decisions are only
 made for the agreeing pairs, as in the main results.
 
@@ -33,6 +34,7 @@ import pandas as pd
 from askphoto.data import load_pairs
 from askphoto.evaluation import OUTCOMES, macro_f1, outcomes
 from askphoto.models import feature_matrix, load_features
+from askphoto.overlap import repeated_in_train
 from askphoto.paths import RESULTS_DIR, corrupted_features_file
 from askphoto.policies import MAIN_BUDGET, ask_mask, learned_scores, train_system, uncertainty_scores
 from askphoto.robustness import check_limits, check_photos, conflict_score, text_photo_match
@@ -110,6 +112,8 @@ def main() -> None:
     table.to_csv(RESULTS_DIR / f"error_stages_{args.split}.csv", index=False, lineterminator="\n")
 
     # Every pair's predictions, agreeing pairs first, then the natural conflicts.
+    train_image_X = feature_matrix(train, features, "image")
+
     def rows(subset, out, kind) -> pd.DataFrame:
         policy_score = learned_scores(system["policy"], out["text"])
         conflict = conflict_score(out["text"], out["image"])
@@ -125,7 +129,9 @@ def main() -> None:
             "policy_score": policy_score.round(5),
             "asked_dev_threshold": (policy_score >= threshold).astype(int),
             "match": match.round(5), "match_ok": (match >= limits["match"]).astype(int),
-            "conflict": conflict.round(5), "flagged": (conflict > limits["conflict"]).astype(int)})
+            "conflict": conflict.round(5), "flagged": (conflict > limits["conflict"]).astype(int),
+            "repeated_in_train": repeated_in_train(subset["text"], out["image_X"], train["text"],
+                                                   train_image_X).astype(int)})
         return frame
 
     agreeing_rows = rows(evaluated, e, "agreeing").assign(
