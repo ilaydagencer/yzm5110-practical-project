@@ -246,3 +246,29 @@ solution and how well it works.
 
 **Why.** The lecturer judges the demo: the use case, the problem, the model and its modalities,
 and its performance have to be visible without the report.
+
+## D18 — A Hugging Face Space of the demo (2026-12-15)
+
+- **Built from this repository.** `scripts/build_space.py` copies the files the demo needs and writes
+  the Space card, whose numbers are read from the committed test results. The Space therefore never
+  drifts from GitHub.
+- **A plain copy works.** The demo puts `src/` on the Python path, so the Space needs no install
+  step, and the Gradio version is fixed in the card.
+- **ZeroGPU hardware, CLIP on the CPU.** A free account can host a Gradio Space only on ZeroGPU,
+  which lends a shared GPU to a function marked with `spaces.GPU`. A visitor who is not signed in
+  gets only a few GPU runs a day: when the demo asked for the GPU at every report, it stopped after
+  a few tries with "ZeroGPU quota exceeded" (R027). CLIP therefore runs on the Space's CPU, where a
+  report takes about 10 to 40 ms. One GPU function is kept but never called, in case ZeroGPU expects
+  one; `ASKPHOTO_DEVICE=cuda` still lends the GPU to each report. ZeroGPU needs PyTorch 2.8 or newer,
+  so the Space uses 2.8.0 while the experiments used 2.3.1.
+- **Address:** <https://huggingface.co/spaces/ilaydagencer/askphoto>.
+- **Public-domain sample photos.** CrisisMMD photos belong to their authors and are not shared. The
+  samples are a FEMA photo of Hurricane Katrina (2005, not one of the CrisisMMD disasters), its
+  blurred and noisy versions made with `askphoto.corruptions`, and a photo of a cat. With the demo
+  examples, they show a photo that changes the team, two photos that fail the quality check, one
+  that fails the match check and a conflict warning (R026).
+- **Licence.** The Space follows CC BY-NC-SA 4.0, because it contains the model file derived from
+  CrisisMMD; the code stays MIT.
+
+**Why.** The lecturer recommends Hugging Face Spaces: a link lets anyone try the system without
+installing anything.

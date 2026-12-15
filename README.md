@@ -4,6 +4,8 @@
 
 YZM5110 Multimodal Learning, practical project. İlayda Gençer.
 
+**Live demo:** <https://huggingface.co/spaces/ilaydagencer/askphoto>
+
 **Status:** the system is finished and was tested once on the held-out test split on
 13 December 2026; the report is in progress. Due on 23 December 2026.
 
@@ -133,6 +135,23 @@ The page has three views:
    used only if it is sharp enough and fits the text; a conflict between the text and the photo
    is shown as a warning.
 3. **Results:** the results of the single test run, in the words of the use case.
+
+The sample photos are in the public domain ([app/samples/CREDITS.md](app/samples/CREDITS.md)).
+
+### Hugging Face Space
+
+The demo runs as a Hugging Face Space: <https://huggingface.co/spaces/ilaydagencer/askphoto>.
+This command copies everything the Space needs into
+the git-ignored `space/` folder (about 0.8 MB): the demo, the `askphoto` package, the model file,
+the test results it shows, the sample photos and a Space card.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\build_space.py
+```
+
+Upload the contents of `space/` to a Gradio Space on ZeroGPU hardware, the only Gradio hardware a
+free account can host. CLIP still runs on the Space's CPU, so visitors use none of their small daily
+ZeroGPU quota.
 
 `scripts\export_demo_model.py` rebuilds the model file from the data. This is a research demo and
 must not be used in a real emergency.
