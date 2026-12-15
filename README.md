@@ -82,6 +82,26 @@ On a computer without an NVIDIA GPU, install PyTorch from
 `https://download.pytorch.org/whl/cpu` instead. `requirements.lock.txt` lists the exact versions
 of every installed package on the author's laptop.
 
+## Quick example (no dataset needed)
+
+After the setup, this runs the system on the five scenarios of the guided demo in a few seconds on
+the CPU. The first run downloads CLIP (about 600 MB).
+
+```powershell
+.\.venv\Scripts\python.exe scripts\example.py
+.\.venv\Scripts\python.exe scripts\example.py "The road to the hospital is flooded" app\samples\1_storm_damage.jpg
+```
+
+For each report it prints whether a photo is asked for, what the checks say and the team:
+
+```text
+Report: "Hurricane update from our street tonight"
+  photo score 0.87 (asks from 0.48): photo needed
+  team from the text: Other relevant information (47%)
+  photo 1_storm_damage.jpg: quality passes, match passes (similarity 0.25), conflict warning no
+  team with the photo: Damage to buildings, roads, utilities or vehicles (99%)
+```
+
 ## Data
 
 The experiments use CrisisMMD v2.0 (Alam, Ofli and Imran, 2018), released under CC BY-NC-SA 4.0.
@@ -111,6 +131,35 @@ computes the CLIP embeddings (about 20 more minutes). At the end it lists every 
 differs from the version in Git. The single test run is `scripts\reproduce.py --split test`
 ([docs/PROTOCOL.md](docs/PROTOCOL.md)), and `results/predictions_<split>.csv` keeps every pair's
 predictions.
+
+### Settings and seeds
+
+There are no separate configuration files; every setting is a named constant in the code:
+
+- classifiers: `REGULARISATION` and `C_GRID` in `src/askphoto/models.py`;
+- the share of reports asked in the main results: `MAIN_BUDGET` in `src/askphoto/policies.py`;
+- the photo checks: `QUALITY_TAIL`, `MATCH_TAIL` and `FLAG_FALSE_ALARMS` in `src/askphoto/robustness.py`;
+- damaged photos: `src/askphoto/corruptions.py`; repeated photos: `PHOTO_COSINE` in `src/askphoto/overlap.py`;
+- repeats: `RANDOM_SEEDS` (20) and `RESAMPLES` (1,000 bootstrap resamples) in the scripts, and
+  `SEEDS` (20) in `scripts/evaluate_robustness.py`.
+
+The logistic regressions have no random start, so retraining gives the same models.
+
+### Resources and external services
+
+- **Hardware.** The full evaluation needs about 2.5 GB of disk for the data, the embeddings and
+  CLIP, plus the Python packages. A GPU is optional: embedding all pairs with CLIP took 14 minutes
+  on the author's laptop GPU and takes much longer on a CPU. The example and the demo run on a CPU
+  with under 2 GB of RAM.
+- **External services.** The data and CLIP are downloaded from the Hugging Face Hub at fixed
+  revisions (`REVISION` in `scripts/download_data.py`, `MODEL_REVISION` in
+  `src/askphoto/features.py`), and PyTorch from its own package index. The live demo runs on
+  Hugging Face Spaces. No paid API is used.
+- **Limits of reproducibility.** If a pinned revision is removed from the Hub, the download fails
+  instead of changing silently, and the checksums catch any changed file. CLIP embeddings computed
+  on another GPU or on a CPU can differ in the last digits, which can move a result slightly. The
+  Space depends on the hardware and Python packages that Hugging Face offers; it uses PyTorch
+  2.8.0, while the experiments used 2.3.1.
 
 ## Demo
 
