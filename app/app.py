@@ -7,8 +7,9 @@ The first start also downloads CLIP (about 600 MB). Press Ctrl+C in the terminal
 
 CLIP runs on the CPU, where one report takes about 20 to 80 ms. A laptop GPU that has gone to
 sleep between two reports needs about half a second to wake up, so it is not used by default;
-set ASKPHOTO_DEVICE=cuda to use it anyway. On a Hugging Face ZeroGPU Space, a shared GPU is lent
-to each report while it is handled. This is a research demo. It must not be used for real
+set ASKPHOTO_DEVICE=cuda to use it anyway. On a Hugging Face ZeroGPU Space, CLIP also runs on the
+CPU, so that visitors do not use up their small daily GPU quota; with ASKPHOTO_DEVICE=cuda, a
+shared GPU is lent to each report instead. This is a research demo. It must not be used for real
 emergencies.
 """
 
@@ -51,15 +52,22 @@ from askphoto.features import embed_image_batch, embed_texts, load_clip
 from askphoto.quality import sharpness
 from views import CHART_SCRIPT, VIEW_CSS, load_results, problem_view, results_view
 
-DEVICE = os.environ.get("ASKPHOTO_DEVICE") or ("cuda" if ON_ZEROGPU else "cpu")
-DEVICE_NAME = "shared GPU (ZeroGPU)" if ON_ZEROGPU else ("GPU" if DEVICE == "cuda" else "CPU")
+DEVICE = os.environ.get("ASKPHOTO_DEVICE", "cpu")
+USE_ZEROGPU = ON_ZEROGPU and DEVICE == "cuda"
+DEVICE_NAME = "shared GPU (ZeroGPU)" if USE_ZEROGPU else ("GPU" if DEVICE == "cuda" else "CPU")
 BUNDLE = load_demo_model()
 CLIP_MODEL, PROCESSOR = load_clip(DEVICE)
 
 
 def gpu(function):
-    """Lend a GPU to the function while it runs on a ZeroGPU Space; elsewhere, change nothing."""
-    return spaces.GPU(duration=30)(function) if ON_ZEROGPU else function
+    """Lend a ZeroGPU GPU to the function while it runs, if the Space uses one; else change nothing."""
+    return spaces.GPU(duration=10)(function) if USE_ZEROGPU else function
+
+
+if ON_ZEROGPU and not USE_ZEROGPU:
+    @spaces.GPU(duration=10)
+    def unused_gpu_task() -> None:
+        """A ZeroGPU Space must have a GPU function. CLIP runs on the CPU, so this one is never called."""
 
 
 def warm_up() -> None:
@@ -69,7 +77,7 @@ def warm_up() -> None:
     assess_photo(BUNDLE, text_X, assess_text(BUNDLE, text_X)["text_probs"], image_X, [100.0])
 
 
-if not ON_ZEROGPU:   # on ZeroGPU there is no GPU outside the marked functions
+if not USE_ZEROGPU:   # on ZeroGPU there is no GPU outside the marked functions
     warm_up()
 print(f"AskPhoto demo: models loaded on the {DEVICE_NAME}.", flush=True)
 

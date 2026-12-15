@@ -84,8 +84,8 @@ of photo data per 1,000 reports.
 
 The code, the experiment log and the one-command reproduction of every result are on GitHub:
 <{GITHUB}>. This Space is built from that repository with `python scripts/build_space.py`.
-CLIP runs on a shared ZeroGPU GPU. This is a research demo for the YZM5110 Multimodal Learning
-course and must not be used in a real emergency.
+CLIP runs on the Space's CPU, so trying the demo does not use any ZeroGPU quota. This is a research
+demo for the YZM5110 Multimodal Learning course and must not be used in a real emergency.
 
 **Licences.** The code is MIT. The model file and the results are derived from CrisisMMD and
 follow CC BY-NC-SA 4.0. The sample photos are in the public domain (`app/samples/CREDITS.md`).
@@ -96,11 +96,12 @@ def build(target: Path) -> list[Path]:
     """Write the Space folder and return the files in it."""
     if target.resolve() in (REPO_ROOT, *REPO_ROOT.parents):
         raise SystemExit(f"Refusing to write the Space into {target}.")
-    if target.exists():
+    if target.exists() and any(target.iterdir()):
         readme = target / "README.md"
         if not (readme.exists() and readme.read_text(encoding="utf-8").startswith(CARD_HEAD[:20])):
             raise SystemExit(f"{target} exists and is not a Space folder made by this script.")
-        shutil.rmtree(target)
+        for child in target.iterdir():   # empty the folder but keep it, as it may be open elsewhere
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
     for name in FILES:
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / name, target / name)
