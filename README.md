@@ -4,7 +4,8 @@
 
 YZM5110 Multimodal Learning, practical project. İlayda Gençer.
 
-**Status:** work in progress. Started on 29 November 2026; due on 23 December 2026.
+**Status:** the system is finished and was tested once on the held-out test split on
+13 December 2026; the report is in progress. Due on 23 December 2026.
 
 ## Problem
 
@@ -19,7 +20,35 @@ only when the photo is likely to change the decision. When a photo arrives, the 
 whether it is sharp enough and whether it matches the text, and warns the operator when the text
 and the photo point to different teams.
 
-## Planned components
+## Results
+
+Measured once, on the 970 test reports whose text and photo labels agree
+([docs/PROTOCOL.md](docs/PROTOCOL.md); runs R023 and R024 in the experiment log).
+
+| System | Photos asked for | Macro-F1 [95% interval] |
+|---|---|---|
+| Text only (never ask) | 0% | 0.713 [0.665, 0.753] |
+| Ask at random | 30% | 0.744 [0.700, 0.782] |
+| Image only | 100% | 0.783 [0.736, 0.825] |
+| Ask when the text is unsure | 30% | 0.804 [0.752, 0.849] |
+| **AskPhoto (learned policy)** | **30%** | **0.820 [0.770, 0.866]** |
+| Every photo (text + image) | 100% | 0.828 [0.779, 0.871] |
+| Every photo, late fusion | 100% | 0.833 [0.782, 0.876] |
+
+All five success criteria, fixed before the test, are met:
+
+1. AskPhoto beats asking at random: +0.076 macro-F1 [0.040, 0.113].
+2. It keeps 93% of the benefit of asking for every photo (target: at least 50%).
+3. Against asking where the text is unsure: +0.016 [0.002, 0.035] (no target).
+4. A missing photo never makes the result worse than text only.
+5. The conflict warning separates natural conflicts with AUROC 0.80 [0.78, 0.82] (target: at least 0.70).
+
+Per 1,000 reports, AskPhoto asks for 300 photos and 27 MB of photo data instead of 1,000 and
+96 MB, and sends about as many reports to the wrong team as asking for every photo (131 against
+130). The conclusions hold without the 7% of test reports whose photo is a near copy of a train
+photo. Every table, and every pair's predictions, are in [results/](results).
+
+## Components
 
 - Unimodal baselines: text only and image only.
 - A fused text + image classifier.
@@ -83,7 +112,9 @@ predictions.
 
 The demo runs without the dataset. The trained models and the limits of the photo checks are in
 `models/askphoto_demo.joblib` (133 KB), which is derived from CrisisMMD and follows
-CC BY-NC-SA 4.0. The first start downloads CLIP (about 600 MB); a GPU is used if there is one.
+CC BY-NC-SA 4.0. The first start downloads CLIP (about 600 MB). CLIP runs on the CPU, which takes
+about 40 ms per report and 170 ms with a photo on the author's laptop; set the environment
+variable `ASKPHOTO_DEVICE=cuda` to use a GPU instead.
 
 ```powershell
 .\.venv\Scripts\python.exe app\app.py
@@ -93,10 +124,15 @@ The command works in PowerShell and in cmd. The terminal shows the progress; aft
 seconds the page opens in the browser at <http://127.0.0.1:7860>. Press Ctrl+C in the terminal to
 stop the demo.
 
-1. Write a report, or click an example, and press **Read the report**. The page shows whether a
-   photo is needed, which team should handle the report, and how the decision was made.
-2. Optionally, add a photo and press **Check the photo**. The photo is used only if it is sharp
-   enough and fits the text; a conflict between the text and the photo is shown as a warning.
+The page has three views:
+
+1. **The problem:** who the system is for, what goes wrong without it, and how it works.
+2. **Try it:** write a report, or click an example, and press **Read the report**. The page shows
+   whether a photo is needed, which team should handle the report, how the decision was made and
+   how long each step took. Optionally, add a photo and press **Check the photo**. The photo is
+   used only if it is sharp enough and fits the text; a conflict between the text and the photo
+   is shown as a warning.
+3. **Results:** the results of the single test run, in the words of the use case.
 
 `scripts\export_demo_model.py` rebuilds the model file from the data. This is a research demo and
 must not be used in a real emergency.

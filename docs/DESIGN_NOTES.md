@@ -224,3 +224,25 @@ recompressed copy of a train photo. Only the inputs were checked, not the labels
 
 **Why.** If the image model has seen a near copy of a test photo, the photo can look more useful
 than it would be for a new report.
+
+## D17 — The demo tells the story (2026-12-13)
+
+The final presentation is a demo, not a report, so the page itself has to show the use case, the
+solution and how well it works.
+
+- **Three views:** the problem (who the system is for, what goes wrong without it, how it works),
+  the console, and the results of the single test run in the words of the use case: photos asked
+  for, photo data, reports sent to the wrong team, and time per report.
+- **Results from the files:** the results view reads `results/` when the demo starts, so it always
+  shows the committed test results; if they are missing, it says so.
+- **The chart:** macro-F1 against the share of reports asked for a photo. Its three colours were
+  checked for colour blindness and contrast on the light and the dark surface; a legend, a direct
+  label, the values on hover and a table view mean that no value depends on colour alone.
+- **Time of each step:** the console shows how long each step took. CLIP runs on the CPU by
+  default, about 40 ms per report and 170 ms with a photo: the laptop GPU sleeps when idle and
+  needs about half a second to wake up (R025). `ASKPHOTO_DEVICE=cuda` uses the GPU anyway.
+- **Examples in the order of the story:** two clear reports that need no photo, then three
+  unclear ones that do; with the first sample photo, one of them shows the conflict warning.
+
+**Why.** The lecturer judges the demo: the use case, the problem, the model and its modalities,
+and its performance have to be visible without the report.
