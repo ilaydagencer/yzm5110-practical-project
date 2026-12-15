@@ -25,8 +25,14 @@ warnings.filterwarnings("ignore", message="Setting 'api_name=False' in event lis
 
 import html
 import os
+import sys
 import time
 from functools import partial
+from pathlib import Path
+
+# Use the askphoto package next to this folder, so that a plain copy of the repository (such as
+# the Hugging Face Space) works without installing it.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import gradio as gr
 from PIL import Image
@@ -35,7 +41,6 @@ from askphoto.corruptions import clip_view
 from askphoto.data import clean_text
 from askphoto.demo import assess_photo, assess_text, load_demo_model
 from askphoto.features import embed_image_batch, embed_texts, load_clip
-from askphoto.paths import DATA_DIR
 from askphoto.quality import sharpness
 from views import CHART_SCRIPT, VIEW_CSS, load_results, problem_view, results_view
 
@@ -73,9 +78,9 @@ EXAMPLES = [
     "Many families lost their homes, donations of food and clothes are needed",
 ]
 
-# Optional sample photos for trying the checks. They come from CrisisMMD, so they are not in Git;
-# the panel only appears when the folder exists on this computer.
-SAMPLE_PHOTO_DIR = DATA_DIR / "demo_photos"
+# Sample photos for trying the checks: public-domain photos and versions damaged on purpose
+# (app/samples/CREDITS.md). Dataset photos are not shared, because they belong to their authors.
+SAMPLE_PHOTO_DIR = Path(__file__).resolve().parent / "samples"
 SAMPLE_PHOTOS = sorted(str(p) for p in SAMPLE_PHOTO_DIR.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
 
 # ---------------------------------------------------------------------------------------------

@@ -13,9 +13,10 @@ venv/
 data/
 checkpoints/
 
-# Gradio
+# Gradio, and the folder built for the Hugging Face Space (scripts/build_space.py)
 .gradio/
 flagged/
+space/
 
 # Local study notes in Turkish (kept out of Git)
 notes_tr/
