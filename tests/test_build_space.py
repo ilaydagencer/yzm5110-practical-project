@@ -17,7 +17,7 @@ def test_the_space_folder_has_everything_the_demo_needs(tmp_path):
             "results/main_test.csv", "requirements.txt", "README.md"} <= files
     assert any(name.startswith("app/samples/") for name in files)
     assert "sdk: gradio" in (space / "README.md").read_text(encoding="utf-8")
-    assert "+cpu" in (space / "requirements.txt").read_text(encoding="utf-8")
+    assert "torch==2.8" in (space / "requirements.txt").read_text(encoding="utf-8")   # ZeroGPU
 
 
 def test_the_build_does_not_overwrite_a_folder_it_did_not_make(tmp_path):

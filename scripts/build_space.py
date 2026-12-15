@@ -3,7 +3,7 @@
 The Space is a plain copy of the files the demo needs (its code, the askphoto
 package, the small model file, the sample photos, the results it shows and the
 licences), with a Space card (README.md with the settings Hugging Face reads) and
-a requirements file for a computer without a GPU. Rebuild the folder after every
+a requirements file for a ZeroGPU Space. Rebuild the folder after every
 change to the demo, then upload its contents to the Space (README, "Demo").
 
 Usage, from the repository folder with the project venv:
@@ -27,10 +27,9 @@ FILES = ["app/app.py", "app/views.py", "LICENSE", "DATA_LICENSE.md", "models/ask
          "results/resources.json"]
 FOLDERS = ["app/samples", "src/askphoto"]
 
-# The Space has no GPU, so PyTorch comes from its CPU index. Gradio is installed by the Space itself,
-# in the version named in the card.
-REQUIREMENTS = """--extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.3.1+cpu
+# A free account can host a Gradio Space only on ZeroGPU, which needs PyTorch 2.8 or newer; the
+# experiments used 2.3.1. Gradio is installed by the Space itself, in the version named in the card.
+REQUIREMENTS = """torch==2.8.0
 transformers==4.44.2
 huggingface_hub==0.36.2
 numpy==1.26.4
@@ -85,8 +84,8 @@ of photo data per 1,000 reports.
 
 The code, the experiment log and the one-command reproduction of every result are on GitHub:
 <{GITHUB}>. This Space is built from that repository with `python scripts/build_space.py`.
-CLIP runs on the CPU. This is a research demo for the YZM5110 Multimodal Learning course and must
-not be used in a real emergency.
+CLIP runs on a shared ZeroGPU GPU. This is a research demo for the YZM5110 Multimodal Learning
+course and must not be used in a real emergency.
 
 **Licences.** The code is MIT. The model file and the results are derived from CrisisMMD and
 follow CC BY-NC-SA 4.0. The sample photos are in the public domain (`app/samples/CREDITS.md`).

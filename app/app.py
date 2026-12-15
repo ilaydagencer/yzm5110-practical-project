@@ -7,8 +7,9 @@ The first start also downloads CLIP (about 600 MB). Press Ctrl+C in the terminal
 
 CLIP runs on the CPU, where one report takes about 20 to 80 ms. A laptop GPU that has gone to
 sleep between two reports needs about half a second to wake up, so it is not used by default;
-set ASKPHOTO_DEVICE=cuda to use it anyway. This is a research demo. It must not be used for
-real emergencies.
+set ASKPHOTO_DEVICE=cuda to use it anyway. On a Hugging Face ZeroGPU Space, a shared GPU is lent
+to each report while it is handled. This is a research demo. It must not be used for real
+emergencies.
 """
 
 # Printed before the slow imports, so the terminal does not look stuck while the models load.
@@ -34,6 +35,12 @@ from pathlib import Path
 # the Hugging Face Space) works without installing it.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+# On a Hugging Face ZeroGPU Space, a GPU exists only inside functions marked with spaces.GPU.
+# The spaces package is imported before PyTorch, as ZeroGPU asks.
+ON_ZEROGPU = os.environ.get("SPACES_ZERO_GPU", "").lower() in {"1", "true"}
+if ON_ZEROGPU:
+    import spaces
+
 import gradio as gr
 from PIL import Image
 
@@ -44,10 +51,15 @@ from askphoto.features import embed_image_batch, embed_texts, load_clip
 from askphoto.quality import sharpness
 from views import CHART_SCRIPT, VIEW_CSS, load_results, problem_view, results_view
 
-DEVICE = os.environ.get("ASKPHOTO_DEVICE", "cpu")
-DEVICE_NAME = "GPU" if DEVICE == "cuda" else "CPU"
+DEVICE = os.environ.get("ASKPHOTO_DEVICE") or ("cuda" if ON_ZEROGPU else "cpu")
+DEVICE_NAME = "shared GPU (ZeroGPU)" if ON_ZEROGPU else ("GPU" if DEVICE == "cuda" else "CPU")
 BUNDLE = load_demo_model()
 CLIP_MODEL, PROCESSOR = load_clip(DEVICE)
+
+
+def gpu(function):
+    """Lend a GPU to the function while it runs on a ZeroGPU Space; elsewhere, change nothing."""
+    return spaces.GPU(duration=30)(function) if ON_ZEROGPU else function
 
 
 def warm_up() -> None:
@@ -57,8 +69,9 @@ def warm_up() -> None:
     assess_photo(BUNDLE, text_X, assess_text(BUNDLE, text_X)["text_probs"], image_X, [100.0])
 
 
-warm_up()
-print(f"AskPhoto demo: models loaded on the {'GPU' if DEVICE == 'cuda' else 'CPU'}.", flush=True)
+if not ON_ZEROGPU:   # on ZeroGPU there is no GPU outside the marked functions
+    warm_up()
+print(f"AskPhoto demo: models loaded on the {DEVICE_NAME}.", flush=True)
 
 TEAMS = {
     "affected_individuals": "Affected people: injured, dead, missing or found",
@@ -401,9 +414,12 @@ IDLE = board(f'<div class="tiles">{photo_tile()}{route_tile()}</div>', trace())
 # The two steps
 # ---------------------------------------------------------------------------------------------
 
-def embed_report(text: str):
+def require_text(text: str) -> None:
     if not text or not text.strip():
         raise gr.Error("Write a report first, or pick one of the examples.")
+
+
+def embed_report(text: str):
     return embed_texts([clean_text(text)], CLIP_MODEL, PROCESSOR, DEVICE)
 
 
@@ -416,6 +432,12 @@ def timed(function, *args):
 
 def read_report(text: str) -> str:
     """Step 1: decide from the text alone."""
+    require_text(text)
+    return decide_from_text(text)
+
+
+@gpu
+def decide_from_text(text: str) -> str:
     text_X, text_ms = timed(embed_report, text)
     result, decide_ms = timed(assess_text, BUNDLE, text_X)
     ask, score, threshold = bool(result["ask"][0]), float(result["score"][0]), BUNDLE["ask_threshold"]
@@ -435,6 +457,12 @@ def pick_example(text: str):
 
 def check_photo(text: str, photo) -> str:
     """Step 2: check the photo, if there is one, and make the final decision."""
+    require_text(text)
+    return decide_with_photo(text, photo)
+
+
+@gpu
+def decide_with_photo(text: str, photo) -> str:
     text_X, text_ms = timed(embed_report, text)
     text_result, decide_ms = timed(assess_text, BUNDLE, text_X)
     ask, score, threshold = bool(text_result["ask"][0]), float(text_result["score"][0]), BUNDLE["ask_threshold"]
