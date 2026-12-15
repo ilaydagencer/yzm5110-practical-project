@@ -243,6 +243,14 @@ solution and how well it works.
   needs about half a second to wake up (R025). `ASKPHOTO_DEVICE=cuda` uses the GPU anyway.
 - **Examples in the order of the story:** two clear reports that need no photo, then three
   unclear ones that do; with the first sample photo, one of them shows the conflict warning.
+- **A guided demo** (added 2026-12-15): five scenarios, each run with one click, fill in a report
+  and a photo and say what to notice: no photo needed, the photo decides, the quality check, the
+  match check and the conflict warning. In a live demo, nothing depends on clicking the right
+  photo.
+- **A slider over the share of photos** (added 2026-12-15): it moves the chosen share on the chart
+  and shows the photos per 1,000 reports, the macro-F1 and the share of the photo's benefit kept,
+  read from the same test curve. It lets the viewer see that asking for more than about 30% of the
+  photos adds little.
 
 **Why.** The lecturer judges the demo: the use case, the problem, the model and its modalities,
 and its performance have to be visible without the report.

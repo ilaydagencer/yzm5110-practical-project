@@ -129,12 +129,15 @@ stop the demo.
 The page has three views:
 
 1. **The problem:** who the system is for, what goes wrong without it, and how it works.
-2. **Try it:** write a report, or click an example, and press **Read the report**. The page shows
+2. **Try it:** a guided demo runs five scenarios with one click each: a clear report, an unclear
+   one that the photo decides, a blurred photo, a wrong photo and a conflict. Or write a report,
+   or click an example, and press **Read the report**. The page shows
    whether a photo is needed, which team should handle the report, how the decision was made and
    how long each step took. Optionally, add a photo and press **Check the photo**. The photo is
    used only if it is sharp enough and fits the text; a conflict between the text and the photo
    is shown as a warning.
-3. **Results:** the results of the single test run, in the words of the use case.
+3. **Results:** the results of the single test run, in the words of the use case; a slider shows
+   what AskPhoto gives when it asks for more or fewer photos.
 
 The sample photos are in the public domain ([app/samples/CREDITS.md](app/samples/CREDITS.md)).
 

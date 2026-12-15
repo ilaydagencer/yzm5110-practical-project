@@ -64,6 +64,14 @@ VIEW_CSS = """
 .key.s1 { border-color: var(--s1); } .key.s2 { border-color: var(--s2); } .key.s3 { border-color: var(--s3); }
 .key.ref { border-top: 1.5px dashed var(--muted); }
 .chart-wrap { position: relative; }
+.share-control { margin-top: 0.9rem; padding: 0.85rem 1rem; border: 1px solid var(--rule); border-radius: 8px; background: color-mix(in srgb, var(--amber) 8%, var(--panel)); display: grid; gap: 0.55rem; }
+.share-control label { font-weight: 600; }
+.share-slider { width: 100%; accent-color: var(--ink); cursor: pointer; }
+.share-readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.share-readout div { display: grid; gap: 0.1rem; }
+.share-readout .label { color: var(--muted); font-size: 0.8125rem; }
+.share-readout b { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.share-control .foot { margin: 0; }
 svg.curves { display: block; width: 100%; height: auto; outline: none; }
 svg.curves:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
 svg.curves .grid { stroke: var(--rule); stroke-width: 1; }
@@ -105,6 +113,7 @@ table.data .mine { font-weight: 600; }
 }
 @media (max-width: 600px) {
   .kpis, .flow { grid-template-columns: minmax(0, 1fr); }
+  .share-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .view { padding: 1rem; }
   .appbar { flex-wrap: wrap; row-gap: 0.5rem; }
   .pill { font-size: 0.8125rem; }
@@ -161,6 +170,38 @@ CHART_SCRIPT = """
     xs.forEach((x, k) => { if (Math.abs(x - share) < Math.abs(xs[best] - share)) best = k; });
     show(svg, best);
   });
+  const ABOVE = "Above 100% means better than asking for every photo: photos that would mislead the model are not asked for.";
+  function pick(slider) {
+    const card = slider.closest(".chart-card"), svg = card.querySelector("svg.curves");
+    const xs = JSON.parse(svg.dataset.x), series = JSON.parse(svg.dataset.series), index = +slider.value;
+    const left = +svg.dataset.left, width = +svg.dataset.width, top = +svg.dataset.top;
+    const height = +svg.dataset.height, low = +svg.dataset.low, high = +svg.dataset.high;
+    const share = xs[index], x = left + share * width;
+    const y = (value) => top + (high - value) / (high - low) * height;
+    const line = svg.querySelector(".pick");
+    line.setAttribute("x1", x); line.setAttribute("x2", x);
+    const label = svg.querySelector(".pick-label");
+    label.textContent = "AskPhoto asks " + Math.round(share * 100) + "%";
+    label.setAttribute("text-anchor", share >= 0.8 ? "end" : "start");
+    label.setAttribute("x", share >= 0.8 ? x - 6 : x + 6);
+    for (const s of series) {
+      const dot = svg.querySelector(".dot." + s.slot);
+      dot.setAttribute("cx", x); dot.setAttribute("cy", y(s.values[index]));
+    }
+    const mine = series[0].values, never = mine[0], always = mine[mine.length - 1];
+    const set = (key, text) => { card.querySelector('[data-out="' + key + '"]').textContent = text; };
+    set("share", Math.round(share * 100) + "%");
+    set("photos", Math.round(share * 1000).toLocaleString("en-US"));
+    set("f1", mine[index].toFixed(3));
+    const benefit = Math.round(100 * (mine[index] - never) / (always - never));
+    set("benefit", benefit + "%");
+    set("others", "At this share, asking where the text is unsure gives " + series[1].values[index].toFixed(3) +
+        " and asking at random " + series[2].values[index].toFixed(3) + "." + (benefit > 100 ? " " + ABOVE : ""));
+    slider.setAttribute("aria-valuetext", Math.round(share * 100) + "% of reports asked");
+  }
+  document.addEventListener("input", (event) => {
+    if (event.target.matches && event.target.matches("input.share-slider")) pick(event.target);
+  });
   document.addEventListener("focusin", (event) => { const svg = chart(event); if (svg) show(svg, +svg.dataset.start); });
   document.addEventListener("focusout", (event) => { const svg = chart(event); if (svg) hide(svg); });
   document.addEventListener("keydown", (event) => {
@@ -184,7 +225,7 @@ def problem_view() -> str:
     flow = "".join(f'<li><span class="n">{number}</span><b>{name}</b><span>{text}</span></li>'
                    for number, (name, text) in enumerate(steps, start=1))
     return f"""
-<section class="view story">
+<section lang="en" class="view story">
   <header class="view-head">
     <p class="kicker">The use case</p>
     <h2>Disaster reports arrive as short texts. A photo often settles which team should act,
@@ -286,8 +327,10 @@ def curve_svg(results: dict, budget: float = 0.3) -> str:
         parts.append(f'<line class="ref" x1="{left}" x2="{left + plot_w}" y1="{y(value):.1f}" y2="{y(value):.1f}"/>'
                      f'<text class="ref-label" x="{left + plot_w + 8}" y="{y(value):.1f}" '
                      f'dominant-baseline="middle">{name} {value:.3f}</text>')
-    parts.append(f'<line class="ref" x1="{x(budget):.1f}" x2="{x(budget):.1f}" y1="{top}" y2="{top + plot_h}"/>'
-                 f'<text class="ref-label" x="{x(budget) + 6:.1f}" y="{top + plot_h - 8}">AskPhoto asks {budget:.0%}</text>')
+    # The chosen share: a dashed line and a dot on every curve, moved by the slider above the chart.
+    parts.append(f'<line class="ref pick" x1="{x(budget):.1f}" x2="{x(budget):.1f}" y1="{top}" y2="{top + plot_h}"/>'
+                 f'<text class="ref-label pick-label" x="{x(budget) + 6:.1f}" y="{top + plot_h - 8}">'
+                 f'AskPhoto asks {budget:.0%}</text>')
     series = []
     for policy, name, slot in reversed(SERIES):   # AskPhoto is drawn last, on top
         curve = results["curves"][policy]
@@ -297,9 +340,6 @@ def curve_svg(results: dict, budget: float = 0.3) -> str:
         parts.append(f'<circle class="dot {slot}" cx="{x(budget):.1f}" cy="{y(at):.1f}" r="4"/>')
         series.insert(0, {"name": name, "slot": slot, "values": [round(float(v), 4) for v in curve["macro_f1"]]})
     learned_at = results["learned"][0]
-    # Above the "every photo" line, where no curve runs left of the operating point.
-    parts.append(f'<text class="value" x="{x(budget) - 8:.1f}" y="{y(results["always"]) - 10:.1f}" '
-                 f'text-anchor="end">AskPhoto {learned_at:.3f}</text>')
     parts.append(f'<line class="xhair" x1="0" x2="0" y1="{top}" y2="{top + plot_h}"/>')
     shares = [round(float(s), 2) for s in results["curves"]["learned"]["budget"]]
     label = (f"Line chart. At {budget:.0%} of reports asked, AskPhoto reaches macro-F1 {learned_at:.3f}, "
@@ -308,8 +348,41 @@ def curve_svg(results: dict, budget: float = 0.3) -> str:
              f"every photo {results['always']:.3f}. Use the left and right arrow keys to read the values.")
     return (f"<svg class=\"curves\" viewBox=\"0 0 {width} {height}\" role=\"img\" tabindex=\"0\" "
             f"aria-label=\"{label}\" data-left=\"{left}\" data-width=\"{plot_w}\" data-top=\"{top}\" "
+            f"data-height=\"{plot_h}\" data-low=\"{low}\" data-high=\"{high}\" "
             f"data-start=\"{shares.index(budget)}\" data-x='{json.dumps(shares)}' "
             f"data-series='{json.dumps(series)}'>{''.join(parts)}</svg>")
+
+
+def share_readout(results: dict, share: float = 0.3) -> dict:
+    """What the slider shows for one share of reports asked: the same numbers the page script computes."""
+    def at(policy: str) -> float:
+        curve = results["curves"][policy]
+        return float(curve.loc[curve["budget"].round(3) == round(share, 3), "macro_f1"].iloc[0])
+
+    never, always = results["never"], results["always"]
+    benefit = (at("learned") - never) / (always - never)
+    above = (" Above 100% means better than asking for every photo: photos that would mislead the model "
+             "are not asked for.") if round(100 * benefit) > 100 else ""
+    return {"share": f"{share:.0%}", "photos": f"{round(1000 * share):,}", "f1": f"{at('learned'):.3f}",
+            "benefit": f"{benefit:.0%}",
+            "others": (f"At this share, asking where the text is unsure gives {at('text uncertainty'):.3f} "
+                       f"and asking at random {at('random'):.3f}.{above}")}
+
+
+def share_control(results: dict, share: float = 0.3) -> str:
+    """A slider over the share of reports asked for a photo, with what AskPhoto gives at that share."""
+    shares = [round(float(s), 2) for s in results["curves"]["learned"]["budget"]]
+    out = share_readout(results, share)
+    stats = [("share", "Reports asked for a photo"), ("photos", "Photos per 1,000 reports"),
+             ("f1", "AskPhoto macro-F1"), ("benefit", "Benefit of a photo kept")]
+    cells = "".join(f'<div><span class="label">{label}</span><b data-out="{key}">{out[key]}</b></div>'
+                    for key, label in stats)
+    return (f'<div class="share-control"><label for="share-slider">How many photos should the system ask for? '
+            f'Move the slider.</label>'
+            f'<input id="share-slider" class="share-slider" type="range" min="0" max="{len(shares) - 1}" step="1" '
+            f'value="{shares.index(share)}" aria-valuetext="{share:.0%} of reports asked">'
+            f'<div class="share-readout" aria-live="polite">{cells}</div>'
+            f'<p class="foot" data-out="others">{out["others"]}</p></div>')
 
 
 def numbers_table(results: dict) -> str:
@@ -330,7 +403,7 @@ def numbers_table(results: dict) -> str:
 def results_view(results: dict | None) -> str:
     """The results of the single test run, in the words of the use case."""
     if results is None:
-        return ('<section class="view"><p class="missing-results">The results appear here once '
+        return ('<section lang="en" class="view"><p class="missing-results">The results appear here once '
                 '<code>scripts/reproduce.py --split test</code> has written them to <code>results/</code>.</p></section>')
     learned, low, high = results["learned"]
     pairs, wrong, c = results["pairs"], results["wrong"], results["criteria"]
@@ -379,7 +452,7 @@ def results_view(results: dict | None) -> str:
     blur_none, blur_checks = results["always_blur"]
     half_none, half_checks = results["wrong_half"]
     return f"""
-<section class="view results">
+<section lang="en" class="view results">
   <header class="view-head">
     <p class="kicker">Measured once, on {pairs:,} reports the system had never seen</p>
     <h2>Asking for 3 in 10 photos gives almost the accuracy of asking for all of them.</h2>
@@ -399,6 +472,7 @@ def results_view(results: dict | None) -> str:
       <figcaption><h3>Accuracy against the share of photos asked for</h3>
         <p>Macro-F1 on the test split. AskPhoto at 30% reaches {learned:.3f}
         (95% interval {low:.3f} to {high:.3f}); every photo gives {results["always"]:.3f}.</p></figcaption>
+      {share_control(results)}
       <div class="legend-row">{keys}</div>
       <div class="chart-wrap">{curve_svg(results)}<div class="chart-tip" hidden></div></div>
       {numbers_table(results)}

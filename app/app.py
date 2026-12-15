@@ -104,6 +104,22 @@ EXAMPLES = [
 SAMPLE_PHOTO_DIR = Path(__file__).resolve().parent / "samples"
 SAMPLE_PHOTOS = sorted(str(p) for p in SAMPLE_PHOTO_DIR.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
 
+# The guided demo: five scenarios in the order of the story, each run with one click.
+# (button label, report, sample photo or None, what to notice)
+SCENARIOS = [
+    ("Clear report: no photo needed", EXAMPLES[0], None,
+     "The text is clear, so the reporter is not asked for a photo."),
+    ("Unclear report: the photo decides", EXAMPLES[2], "1_storm_damage.jpg",
+     "From the text alone the team is unsure; the photo moves the report to the damage team."),
+    ("Blurred photo: quality check", EXAMPLES[2], "2_blurred.png",
+     "The photo is too blurred to trust, so the text decides and the reporter is asked again."),
+    ("Wrong photo: match check", EXAMPLES[2], "4_unrelated.jpg",
+     "The photo shows something else, so it is not used."),
+    ("Text and photo disagree: warning", EXAMPLES[4], "1_storm_damage.jpg",
+     "The text points to affected people and the photo to damage, so the operator is asked to check."),
+]
+SCENARIOS = [s for s in SCENARIOS if s[2] is None or (SAMPLE_PHOTO_DIR / s[2]).exists()]
+
 # ---------------------------------------------------------------------------------------------
 # Look and feel: a triage console in uniform navy on form-paper grey. Hi-vis amber is kept for
 # one thing only, the request for a photo. Barlow is based on road and traffic signs.
@@ -191,6 +207,17 @@ footer { display: none !important; }
 #workspace { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1.75rem 2.5rem; gap: 1.5rem; align-items: flex-start; }
 #report-panel, #photo-panel { background: var(--panel) !important; border: 1px solid var(--rule) !important; border-radius: 10px !important; padding: 1.1rem 1.1rem 1.2rem !important; gap: 0.75rem !important; }
 #photo-panel { margin-top: 1.25rem; }
+#scenarios { max-width: 1400px; width: 100%; box-sizing: border-box; margin: 1.5rem auto -0.25rem; padding: 0 1.75rem !important; gap: 0.6rem !important; }
+#scenario-row { gap: 0.75rem !important; flex-wrap: wrap; }
+.gradio-container button.scenario {
+  justify-content: flex-start !important; text-align: left !important; white-space: normal !important;
+  font-weight: 600 !important; font-size: 0.9375rem !important; line-height: 1.3 !important; min-height: 3.4rem !important;
+  padding: 0.65rem 0.85rem !important; border: 1px solid var(--rule) !important; background: var(--panel) !important; color: var(--ink) !important;
+}
+.gradio-container button.scenario:hover { border-color: var(--ink) !important; background: var(--track) !important; }
+.scenario-note { display: grid; gap: 0.2rem; margin-bottom: 1.25rem; padding: 0.8rem 1.1rem; border: 1px solid var(--rule); border-left: 5px solid var(--amber); border-radius: 10px; background: var(--panel); color: var(--ink); }
+.scenario-note .step { color: var(--muted); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.scenario-note .next { color: var(--muted); font-size: 0.875rem; }
 #photo-panel [data-testid="image"], #photo-panel .image-container { border: 1.5px dashed var(--rule); border-radius: 8px; }
 .panel-head h2 { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 1.3rem; margin: 0; color: var(--ink); }
 .panel-head p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; }
@@ -463,6 +490,21 @@ def pick_example(text: str):
     return text, read_report(text)
 
 
+def run_scenario(number: int):
+    """Run one scenario of the guided demo: fill in its report and photo, decide, and say what to notice."""
+    label, text, photo_name, notice = SCENARIOS[number]
+    if photo_name is None:
+        photo, page = None, read_report(text)
+    else:
+        photo = Image.open(SAMPLE_PHOTO_DIR / photo_name)
+        page = check_photo(text, photo)
+    following = (f'<span class="next">Next: {SCENARIOS[number + 1][0]}</span>'
+                 if number + 1 < len(SCENARIOS) else '<span class="next">That was the last scenario.</span>')
+    note = (f'<div class="scenario-note" role="note" lang="en"><span class="step">Scenario {number + 1} of {len(SCENARIOS)}'
+            f'</span><strong>{label}.</strong><span>{notice}</span>{following}</div>')
+    return text, photo, note + page
+
+
 def check_photo(text: str, photo) -> str:
     """Step 2: check the photo, if there is one, and make the final decision."""
     require_text(text)
@@ -508,6 +550,12 @@ with gr.Blocks(title="AskPhoto: ask for a photo only when it helps", theme=THEME
         with gr.Tab("1 · The problem", id="problem"):
             gr.HTML(problem_view(), padding=False)
         with gr.Tab("2 · Try it", id="console"):
+            with gr.Column(elem_id="scenarios"):
+                gr.HTML(panel_head("Guided demo", "Five scenarios in the order of the story. Each one fills in a "
+                                   "report and a photo and runs the system."), padding=False)
+                with gr.Row(elem_id="scenario-row"):
+                    scenario_buttons = [gr.Button(f"{number} · {label}", elem_classes="scenario", min_width=170)
+                                        for number, (label, *_) in enumerate(SCENARIOS, start=1)]
             with gr.Row(elem_id="workspace", equal_height=False):
                 with gr.Column(scale=4, min_width=320):
                     with gr.Column(elem_id="report-panel"):
@@ -539,6 +587,8 @@ with gr.Blocks(title="AskPhoto: ask for a photo only when it helps", theme=THEME
     for button, text in zip(example_buttons, EXAMPLES):
         button.click(partial(pick_example, text), outputs=[report, decision], api_name=False)
     photo_button.click(check_photo, inputs=[report, photo], outputs=decision)
+    for number, button in enumerate(scenario_buttons):
+        button.click(partial(run_scenario, number), outputs=[report, photo, decision], api_name=False)
     if samples is not None:
         samples.load_input_event.then(check_photo, inputs=[report, photo], outputs=decision)
 
