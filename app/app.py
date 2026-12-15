@@ -4,7 +4,11 @@ Usage, from the repository folder with the project venv (PowerShell or cmd):
     .venv\Scripts\python.exe app\app.py
 Loading takes about 30 seconds; then the page opens in the browser at http://127.0.0.1:7860.
 The first start also downloads CLIP (about 600 MB). Press Ctrl+C in the terminal to stop it.
-This is a research demo. It must not be used for real emergencies.
+
+CLIP runs on the CPU, where one report takes about 20 to 80 ms. A laptop GPU that has gone to
+sleep between two reports needs about half a second to wake up, so it is not used by default;
+set ASKPHOTO_DEVICE=cuda to use it anyway. This is a research demo. It must not be used for
+real emergencies.
 """
 
 # Printed before the slow imports, so the terminal does not look stuck while the models load.
@@ -20,10 +24,11 @@ warnings.filterwarnings("ignore", message=r"The '\w+' parameter in the Blocks co
 warnings.filterwarnings("ignore", message="Setting 'api_name=False' in event listeners will be removed")
 
 import html
+import os
+import time
 from functools import partial
 
 import gradio as gr
-import torch
 from PIL import Image
 
 from askphoto.corruptions import clip_view
@@ -32,14 +37,16 @@ from askphoto.demo import assess_photo, assess_text, load_demo_model
 from askphoto.features import embed_image_batch, embed_texts, load_clip
 from askphoto.paths import DATA_DIR
 from askphoto.quality import sharpness
+from views import CHART_SCRIPT, VIEW_CSS, load_results, problem_view, results_view
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+DEVICE = os.environ.get("ASKPHOTO_DEVICE", "cpu")
+DEVICE_NAME = "GPU" if DEVICE == "cuda" else "CPU"
 BUNDLE = load_demo_model()
 CLIP_MODEL, PROCESSOR = load_clip(DEVICE)
 
 
 def warm_up() -> None:
-    """Run every model once at start, so the first report does not wait for the GPU to wake up."""
+    """Run every model once at start, so that the first report is as fast as the next ones."""
     text_X = embed_texts(["warm up"], CLIP_MODEL, PROCESSOR, DEVICE)
     image_X = embed_image_batch([Image.new("RGB", (224, 224))], CLIP_MODEL, PROCESSOR, DEVICE)
     assess_photo(BUNDLE, text_X, assess_text(BUNDLE, text_X)["text_probs"], image_X, [100.0])
@@ -56,13 +63,14 @@ TEAMS = {
     "rescue_volunteering_or_donation_effort": "Rescue, volunteering or donations",
 }
 
-# Written for the demo; they are not taken from the dataset.
+# Written for the demo; they are not taken from the dataset. The first two are clear, so no photo
+# is needed; the last three are not, so the system asks for one.
 EXAMPLES = [
-    "Two people are trapped on the third floor of a collapsed building on Main Street, please send help",
-    "The bridge on Route 9 has collapsed and the road is closed to all traffic",
     "Volunteers are collecting water and blankets at the community centre until 6 pm",
-    "Look at this, it is really bad here",
-    "Praying for everyone in the path of the storm tonight",
+    "The bridge on Route 9 has collapsed and the road is closed to all traffic",
+    "Hurricane update from our street tonight",
+    "Our neighbourhood after last night's storm",
+    "Many families lost their homes, donations of food and clothes are needed",
 ]
 
 # Optional sample photos for trying the checks. They come from CrisisMMD, so they are not in Git;
@@ -79,7 +87,8 @@ HEAD = """
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
-"""
+<script>{CHART}</script>
+""".replace("{CHART}", CHART_SCRIPT)
 
 THEME = gr.themes.Base(
     font=["Barlow", "ui-sans-serif", "system-ui", "sans-serif"],
@@ -224,6 +233,8 @@ footer { display: none !important; }
 .fail .badge { background: var(--stop); }
 .warn .badge { background: var(--amber); color: #17233B; }
 .verdict { margin-top: 0.6rem !important; color: var(--ink) !important; font-weight: 600; }
+.ms { margin-left: 0.4rem; color: var(--muted); font-size: 0.8125rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.timing { margin: 0 0 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.875rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 900px) {
@@ -321,14 +332,21 @@ def checks_list(result) -> str:
     return f'<ul class="checks">{"".join(rows)}</ul><p class="verdict">{verdict}</p>'
 
 
-def step(number: int, state: str, title: str, status: str, body: str) -> str:
+def ms(value: float) -> str:
+    return f"{value:.1f} ms" if value < 10 else f"{value:.0f} ms"
+
+
+def step(number: int, state: str, title: str, status: str, body: str, took: float | None = None) -> str:
     kind = {"done": "ok", "needed": "needed"}.get(state, "wait")
     badge = f' <span class="status {kind}">{status}</span>' if status else ""
+    timing = f'<span class="ms">{ms(took)}</span>' if took is not None else ""
     return (f'<li class="{state}"><span class="dot" aria-hidden="true">{number}</span>'
-            f'<div><h4>{title}{badge}</h4>{body}</div></li>')
+            f'<div><h4>{title}{badge}{timing}</h4>{body}</div></li>')
 
 
-def trace(text=None, text_probs=None, ask=None, score=0.0, threshold=0.0, photo=("idle", "")) -> str:
+def trace(text=None, text_probs=None, ask=None, score=0.0, threshold=0.0, photo=("idle", ""), times=None) -> str:
+    """The three steps of the decision; times holds how long each step took, in milliseconds."""
+    times = times or {}
     if text is None:
         steps = [
             step(1, "pending", "Read the text", "",
@@ -343,19 +361,28 @@ def trace(text=None, text_probs=None, ask=None, score=0.0, threshold=0.0, photo=
     else:
         short = text if len(text) <= 180 else text[:177] + "..."
         steps = [step(1, "done", "Read the text", "done",
-                      f'<p class="quote">{html.escape(short)}</p>{ranks(text_probs)}')]
+                      f'<p class="quote">{html.escape(short)}</p>{ranks(text_probs)}', times.get("text"))]
         if ask:
             steps.append(step(2, "needed", "Decide on a photo", "photo needed",
                               f"<p>Score {score:.2f} is above the threshold of {threshold:.2f}, "
-                              f"so a photo is requested.</p>"))
+                              f"so a photo is requested.</p>", times.get("decide")))
         else:
             steps.append(step(2, "done", "Decide on a photo", "no photo needed",
                               f"<p>Score {score:.2f} is below the threshold of {threshold:.2f}, "
-                              f"so the text decides alone.</p>"))
+                              f"so the text decides alone.</p>", times.get("decide")))
         state, body = photo
         status = {"done": "done", "skipped": "no photo", "pending": "waiting"}[state]
-        steps.append(step(3, state, "Check the photo", status, body))
-    return f'<section class="trace"><h3>How the decision was made</h3><ol class="steps">{"".join(steps)}</ol></section>'
+        photo_time = times["photo"] + times["check"] if "photo" in times else None
+        steps.append(step(3, state, "Check the photo", status, body, photo_time))
+    footer = ""
+    if times:
+        parts = [f"text {ms(times['text'])}", f"decision {ms(times['decide'])}"]
+        if "photo" in times:
+            parts += [f"photo {ms(times['photo'])}", f"checks and team {ms(times['check'])}"]
+        footer = (f'<p class="timing">Time for this report on the {DEVICE_NAME}: '
+                  f'{ms(sum(times.values()))} ({", ".join(parts)}).</p>')
+    return (f'<section class="trace"><h3>How the decision was made</h3><ol class="steps">{"".join(steps)}</ol>'
+            f'{footer}</section>')
 
 
 def board(*parts: str) -> str:
@@ -375,16 +402,24 @@ def embed_report(text: str):
     return embed_texts([clean_text(text)], CLIP_MODEL, PROCESSOR, DEVICE)
 
 
+def timed(function, *args):
+    """The result of function(*args) and how long it took, in milliseconds."""
+    start = time.perf_counter()
+    result = function(*args)
+    return result, 1000 * (time.perf_counter() - start)
+
+
 def read_report(text: str) -> str:
     """Step 1: decide from the text alone."""
-    result = assess_text(BUNDLE, embed_report(text))
+    text_X, text_ms = timed(embed_report, text)
+    result, decide_ms = timed(assess_text, BUNDLE, text_X)
     ask, score, threshold = bool(result["ask"][0]), float(result["score"][0]), BUNDLE["ask_threshold"]
     probs = result["text_probs"][0]
     waiting = ("<p>Add a photo in the Photo panel and press <strong>Check the photo</strong>.</p>" if ask else
                "<p>Not needed. You can still add a photo to see what the checks say.</p>")
     return board(
         f'<div class="tiles">{photo_tile(ask, score, threshold)}{route_tile(probs, "from the text only")}</div>',
-        trace(text, probs, ask, score, threshold, ("pending", waiting)),
+        trace(text, probs, ask, score, threshold, ("pending", waiting), {"text": text_ms, "decide": decide_ms}),
     )
 
 
@@ -395,52 +430,68 @@ def pick_example(text: str):
 
 def check_photo(text: str, photo) -> str:
     """Step 2: check the photo, if there is one, and make the final decision."""
-    text_X = embed_report(text)
-    text_result = assess_text(BUNDLE, text_X)
+    text_X, text_ms = timed(embed_report, text)
+    text_result, decide_ms = timed(assess_text, BUNDLE, text_X)
     ask, score, threshold = bool(text_result["ask"][0]), float(text_result["score"][0]), BUNDLE["ask_threshold"]
     text_probs = text_result["text_probs"]
+    times = {"text": text_ms, "decide": decide_ms}
     if photo is None:
         body = "<p>No photo was added, so the team comes from the text.</p>"
         return board(
             f'<div class="tiles">{photo_tile(ask, score, threshold)}'
             f'{route_tile(text_probs[0], "from the text only")}</div>',
-            trace(text, text_probs[0], ask, score, threshold, ("skipped", body)),
+            trace(text, text_probs[0], ask, score, threshold, ("skipped", body), times),
         )
+    start = time.perf_counter()
     view = clip_view(photo)
+    view_sharpness = sharpness(view)
     image_X = embed_image_batch([view], CLIP_MODEL, PROCESSOR, DEVICE)
-    result = assess_photo(BUNDLE, text_X, text_probs, image_X, [sharpness(view)])
+    times["photo"] = 1000 * (time.perf_counter() - start)
+    result, times["check"] = timed(assess_photo, BUNDLE, text_X, text_probs, image_X, [view_sharpness])
     used = bool(result["use"][0])
     note = "Photo received and used." if used else "Photo received but not used."
     how = "with the photo" if used else "from the text only"
     return board(
         f'<div class="tiles">{photo_tile(ask, score, threshold, note)}'
         f'{route_tile(result["probs"][0], how, text_probs[0])}</div>',
-        trace(text, text_probs[0], ask, score, threshold, ("done", checks_list(result))),
+        trace(text, text_probs[0], ask, score, threshold, ("done", checks_list(result)), times),
     )
 
 
-with gr.Blocks(title="AskPhoto: ask for a photo only when it helps", theme=THEME, css=CSS, head=HEAD,
-               analytics_enabled=False) as demo:
+RESULTS = load_results()
+
+with gr.Blocks(title="AskPhoto: ask for a photo only when it helps", theme=THEME, css=CSS + VIEW_CSS,
+               head=HEAD, analytics_enabled=False) as demo:
     gr.HTML(APPBAR, elem_id="appbar", padding=False)
-    with gr.Row(elem_id="workspace", equal_height=False):
-        with gr.Column(scale=4, min_width=320):
-            with gr.Column(elem_id="report-panel"):
-                gr.HTML(panel_head("New report", "Write what is happening and where."), padding=False)
-                report = gr.Textbox(show_label=False, container=False, lines=4,
-                                    placeholder="For example: the road to the hospital is flooded")
-                read_button = gr.Button("Read the report", variant="primary")
-                gr.HTML('<p class="sub">Or try an example</p>', padding=False)
-                example_buttons = [gr.Button(text, elem_classes="example") for text in EXAMPLES]
-            with gr.Column(elem_id="photo-panel"):
-                gr.HTML(panel_head("Photo", "Optional. Add one when the system asks, or to test the checks."),
-                        padding=False)
-                photo = gr.Image(show_label=False, container=False, type="pil", height=220,
-                                 sources=["upload", "clipboard"])
-                samples = (gr.Examples(SAMPLE_PHOTOS, inputs=photo, label="Sample photos")
-                           if SAMPLE_PHOTOS else None)
-                photo_button = gr.Button("Check the photo", variant="secondary")
-        with gr.Column(scale=7, min_width=360):
-            decision = gr.HTML(IDLE, elem_id="decision", padding=False)
+    with gr.Tabs(elem_id="views", selected="console"):
+        with gr.Tab("1 · The problem", id="problem"):
+            gr.HTML(problem_view(), padding=False)
+        with gr.Tab("2 · Try it", id="console"):
+            with gr.Row(elem_id="workspace", equal_height=False):
+                with gr.Column(scale=4, min_width=320):
+                    with gr.Column(elem_id="report-panel"):
+                        gr.HTML(panel_head("New report", "Write what is happening and where."), padding=False)
+                        report = gr.Textbox(show_label=False, container=False, lines=4,
+                                            placeholder="For example: the road to the hospital is flooded")
+                        read_button = gr.Button("Read the report", variant="primary")
+                        gr.HTML('<p class="sub">Or try an example: two clear reports, then three unclear ones</p>',
+                                padding=False)
+                        example_buttons = [gr.Button(text, elem_classes="example") for text in EXAMPLES]
+                    with gr.Column(elem_id="photo-panel"):
+                        gr.HTML(panel_head("Photo", "Optional. Add one when the system asks, or to test the checks."),
+                                padding=False)
+                        photo = gr.Image(show_label=False, container=False, type="pil", height=220,
+                                         sources=["upload", "clipboard"])
+                        samples = (gr.Examples(SAMPLE_PHOTOS, inputs=photo, label="Sample photos")
+                                   if SAMPLE_PHOTOS else None)
+                        if SAMPLE_PHOTOS:
+                            gr.HTML('<p class="sub">Try <em>Hurricane update from our street tonight</em> with the '
+                                    'first photo, then with the blurred or the unrelated one.</p>', padding=False)
+                        photo_button = gr.Button("Check the photo", variant="secondary")
+                with gr.Column(scale=7, min_width=360):
+                    decision = gr.HTML(IDLE, elem_id="decision", padding=False)
+        with gr.Tab("3 · Results", id="results"):
+            gr.HTML(results_view(RESULTS), padding=False)
 
     read_button.click(read_report, inputs=report, outputs=decision)
     report.submit(read_report, inputs=report, outputs=decision)
