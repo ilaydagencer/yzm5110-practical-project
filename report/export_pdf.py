@@ -14,8 +14,8 @@ from pathlib import Path
 import win32com.client
 
 REPORT = Path(__file__).resolve().parent
-DOCX = REPORT / "Gencer_YZM5110_Practical_Project.docx"
-PDF = REPORT / "Gencer_YZM5110_Practical_Project.pdf"
+DOCX = REPORT / "Gencer_YZM5110_Practical.docx"
+PDF = REPORT / "Gencer_YZM5110_Practical.pdf"
 KEEP_TOGETHER_MAX_ROWS = 16
 WD_PARAGRAPH, WD_AUTOFIT_CONTENT, WD_AUTOFIT_WINDOW, WD_EXPORT_PDF, WD_PAGES = 4, 1, 2, 17, 2
 

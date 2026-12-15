@@ -293,3 +293,25 @@ installing anything.
 
 **Why.** The final session is a demo, but the report is part of the submission; building it from the
 result files keeps every number checkable.
+
+## D20 — Following the project description (2026-12-15)
+
+The lecturer shared the project description, `practical-project-description.pdf`. A check against it
+led to these changes, all after the test run and none of them to the system or its results:
+
+- **Report.** Renamed `Gencer_YZM5110_Practical.pdf`, as the description asks, and reordered along its
+  seven suggested parts. New: a novelty statement that answers its four questions; the closest tools and
+  projects in the comparison table (Disaster-Triaging, CivicTriage, CrisisAlign); why text and photo, the
+  access conditions and the difference between training and deployment inputs; an ablation table built
+  from the existing results; randomness and repeats; the confusions among the test errors; conclusions.
+- **Failure analysis.** The confusions are counted from the saved test predictions
+  (`results/predictions_test.csv`). Nothing was run on test again and nothing was chosen from it (R028).
+- **CrisisAlign.** Its review score is the same as our conflict score, so the warning is not claimed as
+  new (`REUSE.md`).
+- **Small runnable example.** `scripts/example.py` runs the guided scenarios without the dataset.
+- **README.** Where the settings and seeds are, the resources needed, the external services and the
+  limits of reproducibility.
+
+**Why.** The description is what the project is graded against; each of its requirements now has a
+place in the report and the repository.
+

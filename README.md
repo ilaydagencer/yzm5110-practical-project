@@ -6,7 +6,7 @@ YZM5110 Multimodal Learning, practical project. İlayda Gençer.
 
 **Live demo:** <https://huggingface.co/spaces/ilaydagencer/askphoto>
 
-**Report:** [report/Gencer_YZM5110_Practical_Project.pdf](report/Gencer_YZM5110_Practical_Project.pdf)
+**Report:** [report/Gencer_YZM5110_Practical.pdf](report/Gencer_YZM5110_Practical.pdf)
 
 **Status:** the system is finished and was tested once on the held-out test split on
 13 December 2026. Due on 23 December 2026.
@@ -212,8 +212,9 @@ must not be used in a real emergency.
 
 ## Report
 
-The report covers the six items of the evaluation package; a table on its first page says where
-each one is. Every number in it is read from `results/`, and the figures are drawn from the same
+The report follows the structure of the course's project description and covers the six items of
+the evaluation package; a table on its first page says where each requirement is answered. Every
+number in it is read from `results/`, and the figures are drawn from the same
 files. To rebuild it with Python 3.10 (the PDF step needs Microsoft Word on Windows):
 
 ```powershell

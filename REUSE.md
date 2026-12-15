@@ -20,6 +20,7 @@ tag `v1.0-submission`.
 | CrisisMMD v2.0 (Alam, Ofli and Imran, 2018) | CC BY-NC-SA 4.0 | Data |
 | CLIP ViT-B/32 (OpenAI) | MIT | Frozen text and image encoder |
 | ImageNet-C (Hendrycks and Dietterich, 2019) | Cited; no code used | Strengths of blur, JPEG and noise (D9) |
+| CrisisAlign (course project, github.com/Oghuz20/CrisisAlign) | Cited; no code used | Its review score, one minus the dot product of the text and image class distributions, is the same as the conflict score here, so the conflict warning is not claimed as new |
 
 Python libraries, with versions in `requirements.txt`:
 - PyTorch (BSD-3-Clause)
