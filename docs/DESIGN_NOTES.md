@@ -280,3 +280,16 @@ and its performance have to be visible without the report.
 
 **Why.** The lecturer recommends Hugging Face Spaces: a link lets anyone try the system without
 installing anything.
+
+## D19 — The report (2026-12-15)
+
+- **Built from the results.** `report/build_report.py` reads every number in the text and the tables
+  from `results/`, and `report/make_figures.py` draws the figures from the same files, so the report
+  cannot drift from the results. Word only fits the tables and writes the PDF (`report/export_pdf.py`).
+- **Structure.** The sections follow the six items of the evaluation package (D15), and a table on the
+  first page says where each one is. English, Times New Roman 12 and A4, as in the research report.
+- **In Git:** the PDF, the scripts and the figures. The Word file is rebuilt by the script.
+- **After the test run.** The report uses the test results as they are; nothing was run on test again.
+
+**Why.** The final session is a demo, but the report is part of the submission; building it from the
+result files keeps every number checkable.

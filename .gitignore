@@ -18,6 +18,9 @@ checkpoints/
 flagged/
 space/
 
+# The Word file of the report, rebuilt by report/build_report.py
+report/*.docx
+
 # Local study notes in Turkish (kept out of Git)
 notes_tr/
 

@@ -6,8 +6,10 @@ YZM5110 Multimodal Learning, practical project. İlayda Gençer.
 
 **Live demo:** <https://huggingface.co/spaces/ilaydagencer/askphoto>
 
+**Report:** [report/Gencer_YZM5110_Practical_Project.pdf](report/Gencer_YZM5110_Practical_Project.pdf)
+
 **Status:** the system is finished and was tested once on the held-out test split on
-13 December 2026; the report is in progress. Due on 23 December 2026.
+13 December 2026. Due on 23 December 2026.
 
 ## Problem
 
@@ -158,6 +160,19 @@ ZeroGPU quota.
 
 `scripts\export_demo_model.py` rebuilds the model file from the data. This is a research demo and
 must not be used in a real emergency.
+
+## Report
+
+The report covers the six items of the evaluation package; a table on its first page says where
+each one is. Every number in it is read from `results/`, and the figures are drawn from the same
+files. To rebuild it with Python 3.10 (the PDF step needs Microsoft Word on Windows):
+
+```powershell
+py -3.10 -m pip install -r report\requirements.txt
+py -3.10 report\make_figures.py
+py -3.10 report\build_report.py
+py -3.10 report\export_pdf.py
+```
 
 ## Relation to the research project
 
